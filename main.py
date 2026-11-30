@@ -11,8 +11,9 @@
   - 法师:基础攻击为射手 130%,普通弹道范围攻击,每只受自身攻击 60% 伤害。
 - 失败条件:所有英雄全部阵亡;没有基地塔。
 - 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为 Boss:高攻击、高血量、移速慢。
+- 流程:主界面 → 开始挑战 / 关卡选择 → 进入第一关;战斗结束可再来一次或返回主菜单。
 
-操作:ESC 退出;失败/胜利后按 R 重开。
+操作:鼠标点击按钮;战斗中 ESC 退出,结束后按 R 重开。
 调难度:直接改下方常量(血量、攻击、攻速、移速、波次间隔等)。
 """
 
@@ -28,6 +29,13 @@ FPS = 60
 WAVE_INTERVAL = 60.0    # 每波间隔(秒);测试时可再调小
 ENEMIES_PER_WAVE = 60   # 每波普通怪数量
 TOTAL_WAVES = 5
+
+# 关卡列表:目前只有第一关可用,其余为占位(锁定)
+LEVELS = [
+    {"id": 1, "name": "第一关", "desc": "5 波 · 每波 60 只 · 结尾 Boss", "unlocked": True},
+    {"id": 2, "name": "第二关", "desc": "敬请期待", "unlocked": False},
+    {"id": 3, "name": "第三关", "desc": "敬请期待", "unlocked": False},
+]
 
 # 颜色
 BG = (24, 26, 32)
@@ -115,8 +123,9 @@ def make_boss():
     )
 
 
-def reset_game():
-    """初始化/重置整局状态"""
+def reset_game(level_id=1):
+    """初始化/重置指定关卡的整局状态"""
+    level = next((lv for lv in LEVELS if lv["id"] == level_id), LEVELS[0])
     heroes = []
     for cfg in HERO_CONFIG:
         h = make_unit(
@@ -134,6 +143,8 @@ def reset_game():
         h["ranged"] = cfg.get("ranged", False)
         heroes.append(h)
     state = {
+        "level_id": level["id"],
+        "level_name": level["name"],
         "heroes": heroes,
         "enemies": [],          # 场上敌人
         "pending": [],          # 待出场敌人 (单位, 剩余延迟秒)
@@ -358,6 +369,57 @@ def update(state, dt):
         state["state"] = "victory"
 
 
+def draw_button(screen, rect, text, font, text_color=WHITE,
+                bg=(60, 64, 76), hover=False):
+    """绘制一个按钮,返回其矩形区域"""
+    bg = (82, 88, 104) if hover else bg
+    pygame.draw.rect(screen, bg, rect, border_radius=10)
+    surf = font.render(text, True, text_color)
+    screen.blit(surf, surf.get_rect(center=rect.center))
+    return rect
+
+
+def draw_menu(screen, font, font_big, font_small, mouse):
+    """主界面:开始挑战 / 关卡选择,返回按钮矩形"""
+    screen.fill(BG)
+    title = font_big.render("MJHWD 0.1", True, WHITE)
+    sub = font.render("梦境护卫队 · 卡牌塔防原型", True, GRAY)
+    screen.blit(title, title.get_rect(center=(WIDTH // 2, 240)))
+    screen.blit(sub, sub.get_rect(center=(WIDTH // 2, 305)))
+
+    start_rect = pygame.Rect(WIDTH // 2 - 150, 380, 300, 64)
+    select_rect = pygame.Rect(WIDTH // 2 - 150, 470, 300, 64)
+    draw_button(screen, start_rect, "开始挑战", font, hover=start_rect.collidepoint(mouse))
+    draw_button(screen, select_rect, "关卡选择", font, hover=select_rect.collidepoint(mouse))
+
+    tip = font_small.render("ESC 退出游戏", True, GRAY)
+    screen.blit(tip, tip.get_rect(center=(WIDTH // 2, 580)))
+    return {"start": start_rect, "select": select_rect}
+
+
+def draw_select(screen, font, font_big, font_small, mouse):
+    """关卡选择界面,返回(关卡, 矩形)列表与返回按钮"""
+    screen.fill(BG)
+    title = font_big.render("关卡选择", True, WHITE)
+    screen.blit(title, title.get_rect(center=(WIDTH // 2, 120)))
+
+    level_rects = []
+    y = 220
+    for lv in LEVELS:
+        rect = pygame.Rect(WIDTH // 2 - 200, y, 400, 72)
+        text_color = WHITE if lv["unlocked"] else GRAY
+        bg = (60, 64, 76) if lv["unlocked"] else (40, 42, 50)
+        label = f"{lv['name']}    {lv['desc']}"
+        draw_button(screen, rect, label, font, text_color=text_color, bg=bg,
+                    hover=lv["unlocked"] and rect.collidepoint(mouse))
+        level_rects.append((lv, rect))
+        y += 96
+
+    back_rect = pygame.Rect(40, 40, 130, 46)
+    draw_button(screen, back_rect, "返回", font, hover=back_rect.collidepoint(mouse))
+    return {"levels": level_rects, "back": back_rect}
+
+
 def draw_unit(screen, unit, font_small):
     x, y, r = int(unit["x"]), int(unit["y"]), unit["radius"]
     color = unit["color"] if unit["alive"] else GRAY
@@ -413,22 +475,27 @@ def draw(screen, state, font, font_small):
     # HUD
     mins, secs = divmod(max(0, WAVE_INTERVAL - state["wave_timer"]), 60)
     if state["wave"] < TOTAL_WAVES:
-        hud = f"波次 {state['wave']}/{TOTAL_WAVES}   下一波 {int(mins):02d}:{int(secs):02d}"
+        hud = f"{state['level_name']}   波次 {state['wave']}/{TOTAL_WAVES}   下一波 {int(mins):02d}:{int(secs):02d}"
     else:
-        hud = f"波次 {state['wave']}/{TOTAL_WAVES}   最终波"
+        hud = f"{state['level_name']}   波次 {state['wave']}/{TOTAL_WAVES}   最终波"
     screen.blit(font.render(hud, True, WHITE), (16, 16))
 
+    end_buttons = {}
     if state["state"] != "running":
         big = load_font(44, bold=True)
-        small = load_font(20)
         if state["state"] == "victory":
-            title, tip = "VICTORY 通关!", "Press R to restart, ESC to quit"
+            title, color = "VICTORY 通关!", GREEN
         else:
-            title, tip = "DEFEAT 队伍全灭", "Press R to restart, ESC to quit"
-        t = big.render(title, True, GREEN if state["state"] == "victory" else RED)
-        s = small.render(tip, True, GRAY)
-        screen.blit(t, t.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 20)))
-        screen.blit(s, s.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 30)))
+            title, color = "DEFEAT 队伍全灭", RED
+        t = big.render(title, True, color)
+        screen.blit(t, t.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 40)))
+
+        retry_rect = pygame.Rect(WIDTH // 2 - 170, HEIGHT // 2 + 30, 150, 48)
+        menu_rect = pygame.Rect(WIDTH // 2 + 20, HEIGHT // 2 + 30, 150, 48)
+        draw_button(screen, retry_rect, "再来一次", font_small)
+        draw_button(screen, menu_rect, "主菜单", font_small)
+        end_buttons = {"retry": retry_rect, "menu": menu_rect}
+    return end_buttons
 
 
 def main():
@@ -438,24 +505,66 @@ def main():
     clock = pygame.time.Clock()
     font = load_font(24)
     font_small = load_font(16)
+    font_big = load_font(44, bold=True)
 
-    state = reset_game()
+    mode = "menu"           # menu / select / battle
+    current_level = 1
+    state = reset_game(current_level)
+    ui = {}                 # 当前界面的按钮矩形(供点击判定)
 
     while True:
         dt = clock.tick(FPS) / 1000.0
+        mouse = pygame.mouse.get_pos()
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    pygame.quit()
-                    sys.exit()
-                if state["state"] != "running" and event.key == pygame.K_r:
-                    state = reset_game()
+                    if mode == "select":
+                        mode = "menu"
+                    else:
+                        pygame.quit()
+                        sys.exit()
+                # 战斗结束后按 R 重开当前关卡
+                if mode == "battle" and state["state"] != "running" and event.key == pygame.K_r:
+                    state = reset_game(current_level)
 
-        update(state, dt)
-        draw(screen, state, font, font_small)
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                pos = event.pos
+                if mode == "menu":
+                    if ui.get("start") and ui["start"].collidepoint(pos):
+                        current_level = 1
+                        state = reset_game(1)
+                        mode = "battle"
+                    elif ui.get("select") and ui["select"].collidepoint(pos):
+                        mode = "select"
+                elif mode == "select":
+                    picked = False
+                    for lv, rect in ui.get("levels", []):
+                        if lv["unlocked"] and rect.collidepoint(pos):
+                            current_level = lv["id"]
+                            state = reset_game(lv["id"])
+                            mode = "battle"
+                            picked = True
+                            break
+                    if not picked and ui.get("back") and ui["back"].collidepoint(pos):
+                        mode = "menu"
+                elif mode == "battle" and state["state"] != "running":
+                    if ui.get("retry") and ui["retry"].collidepoint(pos):
+                        state = reset_game(current_level)
+                    elif ui.get("menu") and ui["menu"].collidepoint(pos):
+                        mode = "menu"
+
+        if mode == "menu":
+            ui = draw_menu(screen, font, font_big, font_small, mouse)
+        elif mode == "select":
+            ui = draw_select(screen, font, font_big, font_small, mouse)
+        else:
+            update(state, dt)
+            ui = draw(screen, state, font, font_small)
+
         pygame.display.flip()
 
 
