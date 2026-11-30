@@ -8,7 +8,7 @@
   - 肉盾(前排):高血量,站在最前面承伤;
   - 射手:攻速高,自动攻击范围内最近的敌人;
   - 辅助:不攻击,持续给血量最低的队友回血。
-- 每 180 秒(3 分钟)出一波怪,共 5 波;第 5 波为 Boss:高攻击、高血量、移速慢。
+- 第一波开局直接出场;之后每 180 秒(3 分钟)出一波,共 5 波;第 5 波为 Boss:高攻击、高血量、移速慢。
 
 操作:ESC 退出;失败/胜利后按 R 重开。
 调难度:直接改下方常量(血量、攻击、攻速、移速、波次间隔等)。
@@ -101,7 +101,7 @@ def reset_game():
             speed=cfg["speed"], color=cfg["color"], heal=cfg["heal"]))
     tower = make_unit("基地塔", TOWER_X, TOWER_Y, TOWER_HP, atk=0,
                       rng=0, interval=999, speed=0, color=TOWER_COLOR, radius=30)
-    return {
+    state = {
         "heroes": heroes,
         "tower": tower,
         "enemies": [],          # 场上敌人
@@ -110,6 +110,10 @@ def reset_game():
         "wave_timer": 0.0,      # 距下一波的计时
         "state": "running",     # running / victory / defeat
     }
+    # 第一波直接出场,不等待 3 分钟;后续波次仍按 WAVE_INTERVAL 间隔刷新
+    state["wave"] = 1
+    spawn_wave(state)
+    return state
 
 
 def spawn_wave(state):
