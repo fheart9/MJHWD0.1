@@ -17,6 +17,8 @@
 调难度:直接改下方常量(血量、攻击、攻速、移速、波次间隔等)。
 """
 
+import base64
+import io
 import os
 import random
 import sys
@@ -85,12 +87,20 @@ ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 
 
 def load_unit_image(filename, size):
-    """加载单位头像:从顶部居中裁成正方形再缩放到 size×size;失败返回 None"""
+    """加载单位头像:从顶部居中裁成正方形再缩放到 size×size;失败返回 None。
+    优先读取同名图片文件;若不存在,回退到同名 .b64 文本(base64 编码的图片),
+    以便素材能以纯文本形式随仓库分发。"""
     path = os.path.join(ASSET_DIR, filename)
-    if not os.path.exists(path):
-        return None
+    b64_path = os.path.join(ASSET_DIR, os.path.splitext(filename)[0] + ".b64")
     try:
-        img = pygame.image.load(path)
+        if os.path.exists(path):
+            img = pygame.image.load(path)
+        elif os.path.exists(b64_path):
+            data = base64.b64decode(
+                open(b64_path, "r", encoding="utf-8").read().strip())
+            img = pygame.image.load(io.BytesIO(data))
+        else:
+            return None
         w, h = img.get_size()
         side = min(w, h)
         left = (w - side) // 2
