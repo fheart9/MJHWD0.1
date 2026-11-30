@@ -38,9 +38,9 @@ RED = (230, 70, 70)
 # 站位在屏幕最右端(怪物从左端刷新),肉盾靠前(靠左)承伤
 HERO_CONFIG = [
     {"name": "肉盾", "x": 600, "y": 300, "hp": 600, "atk": 30,
-     "range": 100, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0},
+     "range": 200, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0},
     {"name": "射手", "x": 720, "y": 230, "hp": 200, "atk": 22,
-     "range": 170, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0},
+     "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0},
     {"name": "辅助", "x": 720, "y": 370, "hp": 180, "atk": 0,
      "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22},
 ]
@@ -99,6 +99,7 @@ def reset_game():
         "heroes": heroes,
         "enemies": [],          # 场上敌人
         "pending": [],          # 待出场敌人 (单位, 剩余延迟秒)
+        "floaters": [],         # 伤害/治疗飘字
         "wave": 0,              # 已出场波数
         "wave_timer": 0.0,      # 距下一波的计时
         "state": "running",     # running / victory / defeat
@@ -130,6 +131,14 @@ def nearest_in_range(unit, targets, rng):
         if d <= rng and d < best_d:
             best, best_d = t, d
     return best
+
+
+def add_floater(state, x, y, text, color):
+    """生成一条向上飘的伤害/治疗数字"""
+    state["floaters"].append({
+        "x": x, "y": y - 22, "text": text, "color": color,
+        "life": 0.9, "max_life": 0.9,
+    })
 
 
 def update(state, dt):
@@ -166,11 +175,13 @@ def update(state, dt):
             ally = min(allies, key=lambda h: h["hp"] / h["max_hp"], default=None)
             if ally and dist(hero, ally) <= hero["range"] and hero["cooldown"] <= 0:
                 ally["hp"] = min(ally["max_hp"], ally["hp"] + hero["heal"])
+                add_floater(state, ally["x"], ally["y"], f"+{hero['heal']}", (120, 255, 150))
                 hero["cooldown"] = hero["interval"]
         else:  # 肉盾/射手:攻击范围内最近敌人
             target = nearest_in_range(hero, enemies, hero["range"])
             if target and hero["cooldown"] <= 0:
                 target["hp"] -= hero["atk"]
+                add_floater(state, target["x"], target["y"], f"-{hero['atk']}", (255, 230, 130))
                 hero["cooldown"] = hero["interval"]
                 if target["hp"] <= 0:
                     target["alive"] = False
@@ -184,6 +195,7 @@ def update(state, dt):
         if hero:  # 近身攻击英雄
             if enemy["cooldown"] <= 0:
                 hero["hp"] -= enemy["atk"]
+                add_floater(state, hero["x"], hero["y"], f"-{enemy['atk']}", (255, 110, 110))
                 enemy["cooldown"] = enemy["interval"]
                 if hero["hp"] <= 0:
                     hero["hp"] = 0
@@ -193,6 +205,12 @@ def update(state, dt):
 
     # 清理阵亡或走出屏幕的敌人
     state["enemies"] = [e for e in enemies if e["alive"] and e["x"] <= WIDTH + 40]
+
+    # ---- 飘字更新:上浮并淡出 ----
+    for f in state["floaters"]:
+        f["life"] -= dt
+        f["y"] -= 26 * dt
+    state["floaters"] = [f for f in state["floaters"] if f["life"] > 0]
 
     # ---- 胜负判定 ----
     if not any(h["alive"] for h in heroes):
@@ -224,6 +242,12 @@ def draw(screen, state, font, font_small):
         draw_unit(screen, hero, font_small)
     for enemy in state["enemies"]:
         draw_unit(screen, enemy, font_small)
+
+    # 伤害/治疗飘字
+    for f in state["floaters"]:
+        surf = font_small.render(f["text"], True, f["color"])
+        surf.set_alpha(int(255 * f["life"] / f["max_life"]))
+        screen.blit(surf, (f["x"] - 12, f["y"]))
 
     # HUD
     mins, secs = divmod(max(0, WAVE_INTERVAL - state["wave_timer"]), 60)
