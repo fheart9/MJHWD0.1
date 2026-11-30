@@ -3,15 +3,15 @@
 原型阶段:画面全部用色块,先跑通战斗逻辑,后期再换美术和特效。
 
 已实现:
-- 5 名英雄(固定站位):
-  - 肉盾(前排):高血量,站在最前面承伤;
-  - 射手:攻速高,普通单体弹道;技能"寒冰箭"每 20 秒射 3 支冰箭(80% 攻击);
-  - 辅助:不攻击,持续给血量最低的队友回血;
-  - 控制:伤害为射手 70%,弹道命中后范围减速 50%、降低敌人攻击 30%,持续 3 秒;
-  - 法师:基础攻击为射手 130%,普通弹道范围攻击,每只受自身攻击 60% 伤害。
+- 5 名英雄(固定站位,可在英雄图鉴里勾选上阵/下阵):
+  - 刘备(前排·肉盾):高血量,站在最前面承伤;
+  - 刘禅(前排·控制):伤害为射手 70%,弹道命中后范围减速 50%、降低敌人攻击 30%,持续 3 秒;
+  - 孙尚香(后排·射手):攻速高,普通单体弹道;技能"寒冰箭"每 20 秒射 3 支冰箭(80% 攻击);
+  - 虞姬(后排·辅助):不攻击,持续给血量最低的队友回血;
+  - 诸葛亮(后排·法师):基础攻击为射手 130%,普通弹道范围攻击,每只受自身攻击 60% 伤害。
 - 失败条件:所有英雄全部阵亡;没有基地塔。
 - 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为 Boss:高攻击、高血量、移速慢。
-- 流程:主界面 → 开始挑战 / 关卡选择 / 英雄图鉴 → 进入第一关;战斗结束可再来一次或返回主菜单。
+- 流程:主界面 → 开始挑战 / 关卡选择 / 英雄图鉴(勾选上阵阵容) → 进入第一关;战斗结束可再来一次或返回主菜单。
 
 操作:鼠标点击按钮;战斗中 ESC 退出,结束后按 R 重开。
 调难度:直接改下方常量(血量、攻击、攻速、移速、波次间隔等)。
@@ -51,22 +51,22 @@ RED = (230, 70, 70)
 # kind: melee 近战 / ranged 远程单体 / control 控制 / mage 范围法师 / support 治疗
 HERO_CONFIG = [
     # 前排 2 名
-    {"name": "肉盾", "x": 600, "y": 380, "hp": 600, "atk": 30,
+    {"name": "刘备", "x": 600, "y": 380, "hp": 600, "atk": 30, "on": True,
      "range": 200, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0,
      "kind": "melee"},
-    {"name": "控制", "x": 600, "y": 520, "hp": 220, "atk": round(22 * 0.70, 1),
+    {"name": "刘禅", "x": 600, "y": 520, "hp": 220, "atk": round(22 * 0.70, 1), "on": True,
      "range": 300, "interval": 1.4, "speed": 0, "color": (180, 120, 230), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
     # 后排 3 名
-    {"name": "射手", "x": 760, "y": 330, "hp": 200, "atk": 22,
+    {"name": "孙尚香", "x": 760, "y": 330, "hp": 200, "atk": 22, "on": True,
      "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
      "kind": "ranged", "ranged": True,
      "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
-    {"name": "辅助", "x": 760, "y": 450, "hp": 180, "atk": 0,
+    {"name": "虞姬", "x": 760, "y": 450, "hp": 180, "atk": 0, "on": True,
      "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
      "kind": "support"},
-    {"name": "法师", "x": 760, "y": 570, "hp": 180, "atk": round(22 * 1.30, 1),
+    {"name": "诸葛亮", "x": 760, "y": 570, "hp": 180, "atk": round(22 * 1.30, 1), "on": True,
      "range": 320, "interval": 1.6, "speed": 0, "color": (240, 110, 90), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
 ]
@@ -144,6 +144,8 @@ def reset_game(level_id=1):
     level = next((lv for lv in LEVELS if lv["id"] == level_id), LEVELS[0])
     heroes = []
     for cfg in HERO_CONFIG:
+        if not cfg.get("on", True):
+            continue
         h = make_unit(
             name=cfg["name"], x=cfg["x"], y=cfg["y"], hp=cfg["hp"],
             atk=cfg["atk"], rng=cfg["range"], interval=cfg["interval"],
@@ -396,7 +398,7 @@ def draw_button(screen, rect, text, font, text_color=WHITE,
 
 
 def draw_menu(screen, font, font_big, font_small, mouse):
-    """主界面:开始挑战 / 关卡选择 / 英雄图鉴,返回按钮矩形"""
+    """主界面:开始挑战 / 关卡选择,返回按钮矩形"""
     screen.fill(BG)
     title = font_big.render("梦境护卫队", True, WHITE)
     sub = font.render("卡牌塔防原型 0.1", True, GRAY)
@@ -448,6 +450,11 @@ KIND_LABEL = {
 }
 
 
+def party_count():
+    """当前勾选上阵的英雄数量"""
+    return sum(1 for c in HERO_CONFIG if c.get("on", True))
+
+
 def hero_detail_rows(cfg):
     """返回图鉴中该英雄的(标签, 数值)明细行:基础数值 + 职业特性"""
     rows = [
@@ -480,33 +487,63 @@ def hero_detail_rows(cfg):
 
 
 def draw_heroes(screen, font, font_big, font_small, mouse, selected):
-    """英雄图鉴界面:左侧英雄列表,右侧详情数值;返回卡片与返回按钮"""
+    """英雄图鉴界面:上方上阵阵容槽位,下方英雄列表 + 右侧详情;返回卡片与返回按钮"""
     screen.fill(BG)
     title = font_big.render("英雄图鉴", True, WHITE)
-    screen.blit(title, title.get_rect(center=(WIDTH // 2, 70)))
+    screen.blit(title, title.get_rect(center=(WIDTH // 2, 50)))
 
-    back_rect = pygame.Rect(40, 40, 130, 46)
+    back_rect = pygame.Rect(40, 30, 130, 46)
     draw_button(screen, back_rect, "返回", font, hover=back_rect.collidepoint(mouse))
 
+    party = [cfg for cfg in HERO_CONFIG if cfg.get("on", True)]
+
+    # 上方:上阵阵容槽位
+    party_panel = pygame.Rect(50, 96, 860, 118)
+    pygame.draw.rect(screen, (34, 37, 45), party_panel, border_radius=12)
+    screen.blit(font.render(f"上阵阵容（{len(party)}/5）", True, WHITE),
+                (party_panel.x + 24, party_panel.y + 14))
+
+    slot_w, slot_gap = 150, 14
+    slot_x0 = party_panel.x + 24
+    slot_y = party_panel.y + 52
+    for i in range(5):
+        sx = slot_x0 + i * (slot_w + slot_gap)
+        slot = pygame.Rect(sx, slot_y, slot_w, 52)
+        if i < len(party):
+            cfg = party[i]
+            pygame.draw.rect(screen, (50, 54, 64), slot, border_radius=8)
+            pygame.draw.circle(screen, cfg["color"], (slot.x + 26, slot.y + 26), 15)
+            screen.blit(font_small.render(cfg["name"], True, WHITE),
+                        (slot.x + 52, slot.y + 16))
+        else:
+            pygame.draw.rect(screen, (40, 42, 50), slot, border_radius=8)
+            empty = font_small.render("空", True, GRAY)
+            screen.blit(empty, empty.get_rect(center=slot.center))
+
+    # 下方:左侧英雄列表
     cards = []
-    y = 150
+    y = 250
     for idx, cfg in enumerate(HERO_CONFIG):
-        rect = pygame.Rect(50, y, 290, 96)
+        rect = pygame.Rect(50, y, 290, 86)
         is_sel = idx == selected
+        is_on = cfg.get("on", True)
         bg = (70, 76, 92) if is_sel else (50, 54, 64)
         if rect.collidepoint(mouse) and not is_sel:
             bg = (62, 67, 80)
         pygame.draw.rect(screen, bg, rect, border_radius=10)
-        pygame.draw.circle(screen, cfg["color"], (rect.x + 34, rect.y + 48), 18)
-        screen.blit(font.render(cfg["name"], True, WHITE), (rect.x + 66, rect.y + 22))
+        pygame.draw.circle(screen, cfg["color"], (rect.x + 32, rect.y + 43), 17)
+        screen.blit(font.render(cfg["name"], True, WHITE), (rect.x + 62, rect.y + 16))
         screen.blit(font_small.render(KIND_LABEL.get(cfg["kind"], ""), True, GRAY),
-                    (rect.x + 66, rect.y + 54))
+                    (rect.x + 62, rect.y + 46))
+        tag = "上阵中" if is_on else "未上阵"
+        tag_color = GREEN if is_on else GRAY
+        screen.blit(font_small.render(tag, True, tag_color), (rect.x + 196, rect.y + 16))
         cards.append((idx, rect))
-        y += 112
+        y += 98
 
     # 右侧详情面板
     cfg = HERO_CONFIG[selected]
-    panel = pygame.Rect(380, 150, 530, 600)
+    panel = pygame.Rect(380, 250, 530, 560)
     pygame.draw.rect(screen, (34, 37, 45), panel, border_radius=12)
 
     pygame.draw.circle(screen, cfg["color"], (panel.x + 62, panel.y + 62), 32)
@@ -640,9 +677,10 @@ def main():
                 pos = event.pos
                 if mode == "menu":
                     if ui.get("start") and ui["start"].collidepoint(pos):
-                        current_level = 1
-                        state = reset_game(1)
-                        mode = "battle"
+                        if party_count() > 0:
+                            current_level = 1
+                            state = reset_game(1)
+                            mode = "battle"
                     elif ui.get("select") and ui["select"].collidepoint(pos):
                         mode = "select"
                     elif ui.get("heroes") and ui["heroes"].collidepoint(pos):
@@ -651,9 +689,10 @@ def main():
                     picked = False
                     for lv, rect in ui.get("levels", []):
                         if lv["unlocked"] and rect.collidepoint(pos):
-                            current_level = lv["id"]
-                            state = reset_game(lv["id"])
-                            mode = "battle"
+                            if party_count() > 0:
+                                current_level = lv["id"]
+                                state = reset_game(lv["id"])
+                                mode = "battle"
                             picked = True
                             break
                     if not picked and ui.get("back") and ui["back"].collidepoint(pos):
@@ -663,6 +702,8 @@ def main():
                     for idx, rect in ui.get("cards", []):
                         if rect.collidepoint(pos):
                             selected_hero = idx
+                            cfg = HERO_CONFIG[idx]
+                            cfg["on"] = not cfg.get("on", True)
                             picked = True
                             break
                     if not picked and ui.get("back") and ui["back"].collidepoint(pos):
