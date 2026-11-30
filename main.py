@@ -3,12 +3,13 @@
 原型阶段:画面全部用色块,先跑通战斗逻辑,后期再换美术和特效。
 
 已实现:
-- 5 名英雄(固定站位,可在英雄图鉴里勾选上阵/下阵):
-  - 刘备(前排·肉盾):高血量,站在最前面承伤;
-  - 刘禅(前排·控制):伤害为射手 70%,弹道命中后范围减速 50%、降低敌人攻击 30%,持续 3 秒;
-  - 孙尚香(后排·射手):攻速高,普通单体弹道;技能"寒冰箭"每 20 秒射 3 支冰箭(80% 攻击);
-  - 虞姬(后排·辅助):不攻击,持续给血量最低的队友回血;
-  - 诸葛亮(后排·法师):基础攻击为射手 130%,普通弹道范围攻击,每只受自身攻击 60% 伤害。
+- 15 名英雄(固定站位,可在英雄图鉴里勾选上阵/下阵),每职业 3 名,名字取自三国:
+  - 肉盾(前排·近战承伤):刘备、关羽、张飞;
+  - 控制(前排·范围减速减攻):刘禅、司马懿、郭嘉;
+  - 射手(后排·单体弹道 + 三发技能):孙尚香、黄忠、夏侯渊;
+  - 辅助(后排·回血):虞姬、华佗、鲁肃;
+  - 法师(后排·范围攻击):诸葛亮、周瑜、陆逊。
+  同职业机制与基线数值一致;控制伤害为射手 70%,法师基础攻击为射手 130%、范围每只受自身攻击 60%。
 - 失败条件:所有英雄全部阵亡;没有基地塔。
 - 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为 Boss:高攻击、高血量、移速慢。
 - 流程:主界面 → 开始挑战 / 关卡选择 / 英雄图鉴(勾选上阵阵容) → 进入第一关;战斗结束可再来一次或返回主菜单。
@@ -49,25 +50,63 @@ RED = (230, 70, 70)
 # 英雄初始配置:heal 为每次治疗量;atk=0 表示不攻击
 # 两排站位:前排 x=600(离怪近),后排 x=760;怪物从左端刷新
 # kind: melee 近战 / ranged 远程单体 / control 控制 / mage 范围法师 / support 治疗
+# 每职业 3 名:现有 1 名 + 新增 2 名三国人物;同职业机制与基线数值一致,仅颜色/名字不同
 HERO_CONFIG = [
-    # 前排 2 名
-    {"name": "刘备", "x": 600, "y": 380, "hp": 600, "atk": 30, "on": True,
+    # ---- 前排:肉盾(melee) 3 名 ----
+    {"name": "刘备", "x": 600, "y": 300, "hp": 600, "atk": 30, "on": True,
      "range": 200, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0,
      "kind": "melee"},
-    {"name": "刘禅", "x": 600, "y": 520, "hp": 220, "atk": round(22 * 0.70, 1), "on": True,
+    {"name": "关羽", "x": 600, "y": 360, "hp": 640, "atk": 32, "on": True,
+     "range": 200, "interval": 1.2, "speed": 0, "color": (70, 110, 200), "heal": 0,
+     "kind": "melee"},
+    {"name": "张飞", "x": 600, "y": 420, "hp": 680, "atk": 28, "on": True,
+     "range": 200, "interval": 1.3, "speed": 0, "color": (110, 160, 230), "heal": 0,
+     "kind": "melee"},
+    # ---- 前排:控制(control) 3 名 ----
+    {"name": "刘禅", "x": 600, "y": 480, "hp": 220, "atk": round(22 * 0.70, 1), "on": True,
      "range": 300, "interval": 1.4, "speed": 0, "color": (180, 120, 230), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
-    # 后排 3 名
-    {"name": "孙尚香", "x": 760, "y": 330, "hp": 200, "atk": 22, "on": True,
+    {"name": "司马懿", "x": 600, "y": 540, "hp": 210, "atk": round(22 * 0.70, 1), "on": True,
+     "range": 300, "interval": 1.4, "speed": 0, "color": (150, 90, 200), "heal": 0,
+     "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
+     "debuff_atk": 0.7, "debuff_duration": 3.0},
+    {"name": "郭嘉", "x": 600, "y": 600, "hp": 200, "atk": round(22 * 0.70, 1), "on": True,
+     "range": 300, "interval": 1.3, "speed": 0, "color": (200, 150, 240), "heal": 0,
+     "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
+     "debuff_atk": 0.7, "debuff_duration": 3.0},
+    # ---- 后排:射手(ranged) 3 名 ----
+    {"name": "孙尚香", "x": 760, "y": 280, "hp": 200, "atk": 22, "on": True,
      "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
      "kind": "ranged", "ranged": True,
      "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
-    {"name": "虞姬", "x": 760, "y": 450, "hp": 180, "atk": 0, "on": True,
+    {"name": "黄忠", "x": 760, "y": 320, "hp": 190, "atk": 23, "on": True,
+     "range": 360, "interval": 0.38, "speed": 0, "color": (210, 160, 50), "heal": 0,
+     "kind": "ranged", "ranged": True,
+     "skill": "烈弓", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
+    {"name": "夏侯渊", "x": 760, "y": 360, "hp": 190, "atk": 21, "on": True,
+     "range": 350, "interval": 0.33, "speed": 0, "color": (240, 200, 100), "heal": 0,
+     "kind": "ranged", "ranged": True,
+     "skill": "疾影箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
+    # ---- 后排:辅助(support) 3 名 ----
+    {"name": "虞姬", "x": 760, "y": 400, "hp": 180, "atk": 0, "on": True,
      "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
      "kind": "support"},
-    {"name": "诸葛亮", "x": 760, "y": 570, "hp": 180, "atk": round(22 * 1.30, 1), "on": True,
+    {"name": "华佗", "x": 760, "y": 440, "hp": 170, "atk": 0, "on": True,
+     "range": 150, "interval": 0.9, "speed": 0, "color": (70, 190, 120), "heal": 26,
+     "kind": "support"},
+    {"name": "鲁肃", "x": 760, "y": 480, "hp": 190, "atk": 0, "on": True,
+     "range": 150, "interval": 1.1, "speed": 0, "color": (120, 220, 160), "heal": 20,
+     "kind": "support"},
+    # ---- 后排:法师(mage) 3 名 ----
+    {"name": "诸葛亮", "x": 760, "y": 520, "hp": 180, "atk": round(22 * 1.30, 1), "on": True,
      "range": 320, "interval": 1.6, "speed": 0, "color": (240, 110, 90), "heal": 0,
+     "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
+    {"name": "周瑜", "x": 760, "y": 560, "hp": 170, "atk": round(22 * 1.30, 1), "on": True,
+     "range": 320, "interval": 1.5, "speed": 0, "color": (220, 80, 70), "heal": 0,
+     "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
+    {"name": "陆逊", "x": 760, "y": 600, "hp": 175, "atk": round(22 * 1.30, 1), "on": True,
+     "range": 320, "interval": 1.7, "speed": 0, "color": (250, 140, 110), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
 ]
 
@@ -487,63 +526,65 @@ def hero_detail_rows(cfg):
 
 
 def draw_heroes(screen, font, font_big, font_small, mouse, selected):
-    """英雄图鉴界面:上方上阵阵容槽位,下方英雄列表 + 右侧详情;返回卡片与返回按钮"""
+    """英雄图鉴界面:上方上阵阵容区,下方英雄列表 + 右侧详情;返回卡片与返回按钮"""
     screen.fill(BG)
     title = font_big.render("英雄图鉴", True, WHITE)
-    screen.blit(title, title.get_rect(center=(WIDTH // 2, 50)))
+    screen.blit(title, title.get_rect(center=(WIDTH // 2, 44)))
 
-    back_rect = pygame.Rect(40, 30, 130, 46)
+    back_rect = pygame.Rect(40, 26, 130, 46)
     draw_button(screen, back_rect, "返回", font, hover=back_rect.collidepoint(mouse))
 
     party = [cfg for cfg in HERO_CONFIG if cfg.get("on", True)]
 
-    # 上方:上阵阵容槽位
-    party_panel = pygame.Rect(50, 96, 860, 118)
+    # 上方:上阵阵容区(标签自动换行,不设人数上限)
+    party_panel = pygame.Rect(50, 84, 860, 130)
     pygame.draw.rect(screen, (34, 37, 45), party_panel, border_radius=12)
-    screen.blit(font.render(f"上阵阵容（{len(party)}/5）", True, WHITE),
-                (party_panel.x + 24, party_panel.y + 14))
+    screen.blit(font.render(f"上阵阵容（{len(party)}/{len(HERO_CONFIG)}）", True, WHITE),
+                (party_panel.x + 24, party_panel.y + 12))
 
-    slot_w, slot_gap = 150, 14
-    slot_x0 = party_panel.x + 24
-    slot_y = party_panel.y + 52
-    for i in range(5):
-        sx = slot_x0 + i * (slot_w + slot_gap)
-        slot = pygame.Rect(sx, slot_y, slot_w, 52)
-        if i < len(party):
-            cfg = party[i]
-            pygame.draw.rect(screen, (50, 54, 64), slot, border_radius=8)
-            pygame.draw.circle(screen, cfg["color"], (slot.x + 26, slot.y + 26), 15)
+    if party:
+        tag_w, tag_h, tag_gap = 112, 28, 10
+        lx = party_panel.x + 24
+        ly = party_panel.y + 50
+        for cfg in party:
+            if lx + tag_w > party_panel.right - 24:
+                lx = party_panel.x + 24
+                ly += tag_h + 8
+            tag = pygame.Rect(lx, ly, tag_w, tag_h)
+            pygame.draw.rect(screen, (50, 54, 64), tag, border_radius=8)
+            pygame.draw.circle(screen, cfg["color"], (tag.x + 18, tag.y + 14), 10)
             screen.blit(font_small.render(cfg["name"], True, WHITE),
-                        (slot.x + 52, slot.y + 16))
-        else:
-            pygame.draw.rect(screen, (40, 42, 50), slot, border_radius=8)
-            empty = font_small.render("空", True, GRAY)
-            screen.blit(empty, empty.get_rect(center=slot.center))
+                        (tag.x + 36, tag.y + 6))
+            lx += tag_w + tag_gap
+    else:
+        empty = font_small.render("暂无上阵英雄,请在下方列表勾选", True, GRAY)
+        screen.blit(empty, empty.get_rect(center=party_panel.center))
 
-    # 下方:左侧英雄列表
+    # 下方:左侧紧凑英雄列表
     cards = []
-    y = 250
+    y = 232
+    card_h, card_step = 36, 42
     for idx, cfg in enumerate(HERO_CONFIG):
-        rect = pygame.Rect(50, y, 290, 86)
+        rect = pygame.Rect(50, y, 290, card_h)
         is_sel = idx == selected
         is_on = cfg.get("on", True)
         bg = (70, 76, 92) if is_sel else (50, 54, 64)
         if rect.collidepoint(mouse) and not is_sel:
             bg = (62, 67, 80)
-        pygame.draw.rect(screen, bg, rect, border_radius=10)
-        pygame.draw.circle(screen, cfg["color"], (rect.x + 32, rect.y + 43), 17)
-        screen.blit(font.render(cfg["name"], True, WHITE), (rect.x + 62, rect.y + 16))
+        pygame.draw.rect(screen, bg, rect, border_radius=8)
+        pygame.draw.circle(screen, cfg["color"], (rect.x + 22, rect.y + 18), 12)
+        screen.blit(font_small.render(cfg["name"], True, WHITE), (rect.x + 42, rect.y + 3))
         screen.blit(font_small.render(KIND_LABEL.get(cfg["kind"], ""), True, GRAY),
-                    (rect.x + 62, rect.y + 46))
+                    (rect.x + 42, rect.y + 20))
         tag = "上阵中" if is_on else "未上阵"
         tag_color = GREEN if is_on else GRAY
-        screen.blit(font_small.render(tag, True, tag_color), (rect.x + 196, rect.y + 16))
+        screen.blit(font_small.render(tag, True, tag_color), (rect.x + 200, rect.y + 10))
         cards.append((idx, rect))
-        y += 98
+        y += card_step
 
     # 右侧详情面板
     cfg = HERO_CONFIG[selected]
-    panel = pygame.Rect(380, 250, 530, 560)
+    panel = pygame.Rect(380, 232, 530, 624)
     pygame.draw.rect(screen, (34, 37, 45), panel, border_radius=12)
 
     pygame.draw.circle(screen, cfg["color"], (panel.x + 62, panel.y + 62), 32)
