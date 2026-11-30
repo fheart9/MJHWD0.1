@@ -10,8 +10,8 @@
   - 控制:伤害为射手 70%,弹道命中后范围减速 50%、降低敌人攻击 30%,持续 3 秒;
   - 法师:基础攻击为射手 130%,普通弹道范围攻击,每只受自身攻击 60% 伤害。
 - 失败条件:所有英雄全部阵亡;没有基地塔。
-- 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为魔王:高攻击、高血量、移速慢。
-- 流程:主界面 → 开始挑战 / 关卡选择 → 进入第一关;战斗结束可再来一次或返回主菜单。
+- 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为 Boss:高攻击、高血量、移速慢。
+- 流程:主界面 → 开始挑战 / 关卡选择 / 英雄图鉴 → 进入第一关;战斗结束可再来一次或返回主菜单。
 
 操作:鼠标点击按钮;战斗中 ESC 退出,结束后按 R 重开。
 调难度:直接改下方常量(血量、攻击、攻速、移速、波次间隔等)。
@@ -167,7 +167,7 @@ def make_normal_enemy(wave):
 
 
 def make_boss():
-    """第 5 波魔王:高攻击、高血量、移速慢"""
+    """第 5 波 Boss:高攻击、高血量、移速慢"""
     return make_unit(
         "魔王", 40, 450, hp=3000, atk=60, rng=40, interval=1.2,
         speed=5.3, color=(170, 60, 200), radius=30, boss=True,
@@ -432,21 +432,23 @@ def draw_button(screen, rect, text, font, text_color=WHITE,
 
 
 def draw_menu(screen, font, font_big, font_small, mouse):
-    """主界面:开始挑战 / 关卡选择,返回按钮矩形"""
+    """主界面:开始挑战 / 关卡选择 / 英雄图鉴,返回按钮矩形"""
     screen.fill(BG)
     title = font_big.render("梦境护卫队", True, WHITE)
     sub = font.render("卡牌塔防原型 0.1", True, GRAY)
     screen.blit(title, title.get_rect(center=(WIDTH // 2, 240)))
     screen.blit(sub, sub.get_rect(center=(WIDTH // 2, 305)))
 
-    start_rect = pygame.Rect(WIDTH // 2 - 150, 380, 300, 64)
-    select_rect = pygame.Rect(WIDTH // 2 - 150, 470, 300, 64)
+    start_rect = pygame.Rect(WIDTH // 2 - 150, 340, 300, 64)
+    select_rect = pygame.Rect(WIDTH // 2 - 150, 430, 300, 64)
+    heroes_rect = pygame.Rect(WIDTH // 2 - 150, 520, 300, 64)
     draw_button(screen, start_rect, "开始挑战", font, hover=start_rect.collidepoint(mouse))
     draw_button(screen, select_rect, "关卡选择", font, hover=select_rect.collidepoint(mouse))
+    draw_button(screen, heroes_rect, "英雄图鉴", font, hover=heroes_rect.collidepoint(mouse))
 
     tip = font_small.render("ESC 退出游戏", True, GRAY)
-    screen.blit(tip, tip.get_rect(center=(WIDTH // 2, 580)))
-    return {"start": start_rect, "select": select_rect}
+    screen.blit(tip, tip.get_rect(center=(WIDTH // 2, 620)))
+    return {"start": start_rect, "select": select_rect, "heroes": heroes_rect}
 
 
 def draw_select(screen, font, font_big, font_small, mouse):
@@ -470,6 +472,96 @@ def draw_select(screen, font, font_big, font_small, mouse):
     back_rect = pygame.Rect(40, 40, 130, 46)
     draw_button(screen, back_rect, "返回", font, hover=back_rect.collidepoint(mouse))
     return {"levels": level_rects, "back": back_rect}
+
+
+# 英雄定位标签(图鉴展示用)
+KIND_LABEL = {
+    "melee": "前排 · 肉盾",
+    "control": "前排 · 控制",
+    "ranged": "后排 · 射手",
+    "support": "后排 · 辅助",
+    "mage": "后排 · 法师",
+}
+
+
+def hero_detail_rows(cfg):
+    """返回图鉴中该英雄的(标签, 数值)明细行:基础数值 + 职业特性"""
+    rows = [
+        ("生命", str(cfg["hp"])),
+        ("攻击", str(cfg["atk"]) if cfg["atk"] > 0 else "—（不攻击）"),
+        ("射程", str(cfg["range"])),
+        ("攻击间隔", f"{cfg['interval']} 秒"),
+    ]
+    kind = cfg.get("kind")
+    if cfg.get("heal", 0) > 0:
+        rows.append(("治疗量", f"{cfg['heal']} / 次"))
+        rows.append(("治疗目标", "范围内血量最低的队友"))
+    if kind == "control":
+        rows.append(("命中范围", str(cfg["debuff_radius"])))
+        rows.append(("减速", f"{int((1 - cfg['debuff_slow']) * 100)}%"))
+        rows.append(("减攻", f"{int((1 - cfg['debuff_atk']) * 100)}%"))
+        rows.append(("持续时间", f"{cfg['debuff_duration']} 秒"))
+    elif kind == "ranged":
+        if cfg.get("skill"):
+            rows.append(("技能", cfg["skill"]))
+            rows.append(("技能间隔", f"{cfg['skill_interval']} 秒"))
+            rows.append(("技能伤害", f"自身攻击 {int(cfg['skill_ratio'] * 100)}%"))
+            rows.append(("技能发射", f"{cfg['skill_shots']} 支弹道"))
+    elif kind == "mage":
+        rows.append(("范围半径", str(cfg["aoe_radius"])))
+        rows.append(("范围伤害", f"自身攻击 {int(cfg['aoe_ratio'] * 100)}%"))
+    elif kind == "melee":
+        rows.append(("攻击方式", "近战单体"))
+    return rows
+
+
+def draw_heroes(screen, font, font_big, font_small, mouse, selected):
+    """英雄图鉴界面:左侧英雄列表,右侧详情数值;返回卡片与返回按钮"""
+    screen.fill(BG)
+    title = font_big.render("英雄图鉴", True, WHITE)
+    screen.blit(title, title.get_rect(center=(WIDTH // 2, 70)))
+
+    back_rect = pygame.Rect(40, 40, 130, 46)
+    draw_button(screen, back_rect, "返回", font, hover=back_rect.collidepoint(mouse))
+
+    cards = []
+    y = 150
+    for idx, cfg in enumerate(HERO_CONFIG):
+        rect = pygame.Rect(50, y, 290, 96)
+        is_sel = idx == selected
+        bg = (70, 76, 92) if is_sel else (50, 54, 64)
+        if rect.collidepoint(mouse) and not is_sel:
+            bg = (62, 67, 80)
+        pygame.draw.rect(screen, bg, rect, border_radius=10)
+        pygame.draw.circle(screen, cfg["color"], (rect.x + 34, rect.y + 48), 18)
+        screen.blit(font.render(cfg["name"], True, WHITE), (rect.x + 66, rect.y + 22))
+        screen.blit(font_small.render(KIND_LABEL.get(cfg["kind"], ""), True, GRAY),
+                    (rect.x + 66, rect.y + 54))
+        cards.append((idx, rect))
+        y += 112
+
+    # 右侧详情面板
+    cfg = HERO_CONFIG[selected]
+    panel = pygame.Rect(380, 150, 530, 600)
+    pygame.draw.rect(screen, (34, 37, 45), panel, border_radius=12)
+
+    img = load_unit_image(cfg["image"], 64) if cfg.get("image") else None
+    if img is not None:
+        screen.blit(img, (panel.x + 30, panel.y + 30))
+    else:
+        pygame.draw.circle(screen, cfg["color"], (panel.x + 62, panel.y + 62), 32)
+
+    screen.blit(font_big.render(cfg["name"], True, WHITE), (panel.x + 120, panel.y + 34))
+    screen.blit(font.render(KIND_LABEL.get(cfg["kind"], ""), True, cfg["color"]),
+                (panel.x + 120, panel.y + 86))
+
+    ry = panel.y + 150
+    for lab, val in hero_detail_rows(cfg):
+        screen.blit(font.render(lab, True, GRAY), (panel.x + 34, ry))
+        screen.blit(font.render(str(val), True, WHITE), (panel.x + 260, ry))
+        ry += 44
+
+    return {"cards": cards, "back": back_rect}
 
 
 def draw_unit(screen, unit, font_small):
@@ -564,8 +656,9 @@ def main():
     font_small = load_font(16)
     font_big = load_font(44, bold=True)
 
-    mode = "menu"           # menu / select / battle
+    mode = "menu"           # menu / select / heroes / battle
     current_level = 1
+    selected_hero = 0       # 图鉴当前选中的英雄下标
     state = reset_game(current_level)
     ui = {}                 # 当前界面的按钮矩形(供点击判定)
 
@@ -579,7 +672,7 @@ def main():
                 sys.exit()
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    if mode == "select":
+                    if mode in ("select", "heroes"):
                         mode = "menu"
                     else:
                         pygame.quit()
@@ -597,6 +690,8 @@ def main():
                         mode = "battle"
                     elif ui.get("select") and ui["select"].collidepoint(pos):
                         mode = "select"
+                    elif ui.get("heroes") and ui["heroes"].collidepoint(pos):
+                        mode = "heroes"
                 elif mode == "select":
                     picked = False
                     for lv, rect in ui.get("levels", []):
@@ -604,6 +699,15 @@ def main():
                             current_level = lv["id"]
                             state = reset_game(lv["id"])
                             mode = "battle"
+                            picked = True
+                            break
+                    if not picked and ui.get("back") and ui["back"].collidepoint(pos):
+                        mode = "menu"
+                elif mode == "heroes":
+                    picked = False
+                    for idx, rect in ui.get("cards", []):
+                        if rect.collidepoint(pos):
+                            selected_hero = idx
                             picked = True
                             break
                     if not picked and ui.get("back") and ui["back"].collidepoint(pos):
@@ -618,6 +722,8 @@ def main():
             ui = draw_menu(screen, font, font_big, font_small, mouse)
         elif mode == "select":
             ui = draw_select(screen, font, font_big, font_small, mouse)
+        elif mode == "heroes":
+            ui = draw_heroes(screen, font, font_big, font_small, mouse, selected_hero)
         else:
             update(state, dt)
             ui = draw(screen, state, font, font_small)
