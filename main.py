@@ -17,8 +17,6 @@
 调难度:直接改下方常量(血量、攻击、攻速、移速、波次间隔等)。
 """
 
-import base64
-import io
 import os
 import random
 import sys
@@ -63,7 +61,7 @@ HERO_CONFIG = [
     # 后排 3 名
     {"name": "射手", "x": 760, "y": 330, "hp": 200, "atk": 22,
      "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
-     "kind": "ranged", "ranged": True, "image": "archer.png",
+     "kind": "ranged", "ranged": True,
      "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
     {"name": "辅助", "x": 760, "y": 450, "hp": 180, "atk": 0,
      "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
@@ -80,39 +78,6 @@ _CN_FONT_FILES = [
     (r"C:\Windows\Fonts\simhei.ttf", r"C:\Windows\Fonts\simhei.ttf"),
     (r"C:\Windows\Fonts\simsun.ttc", r"C:\Windows\Fonts\simsun.ttc"),
 ]
-
-
-# 图片素材目录(与本文件同级的 assets 文件夹)
-ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
-
-
-def load_unit_image(filename, size):
-    """加载单位头像:从顶部居中裁成正方形再缩放到 size×size;失败返回 None。
-    优先读取同名图片文件;若不存在,回退到同名 .b64 文本(base64 编码的图片),
-    以便素材能以纯文本形式随仓库分发。"""
-    path = os.path.join(ASSET_DIR, filename)
-    b64_path = os.path.join(ASSET_DIR, os.path.splitext(filename)[0] + ".b64")
-    try:
-        if os.path.exists(path):
-            img = pygame.image.load(path)
-        elif os.path.exists(b64_path):
-            data = base64.b64decode(
-                open(b64_path, "r", encoding="utf-8").read().strip())
-            img = pygame.image.load(io.BytesIO(data))
-        else:
-            return None
-        w, h = img.get_size()
-        side = min(w, h)
-        left = (w - side) // 2
-        top = 0  # 头像从顶部裁,保留脸部与头饰
-        img = img.subsurface((left, top, side, side))
-        img = pygame.transform.smoothscale(img, (size, size))
-        try:
-            return img.convert_alpha()
-        except Exception:
-            return img
-    except Exception:
-        return None
 
 
 def load_font(size, bold=False):
@@ -192,7 +157,6 @@ def reset_game(level_id=1):
             debuff_atk=cfg.get("debuff_atk", 1.0),
             debuff_duration=cfg.get("debuff_duration", 0.0))
         h["ranged"] = cfg.get("ranged", False)
-        h["image"] = load_unit_image(cfg["image"], 40) if cfg.get("image") else None
         heroes.append(h)
     state = {
         "level_id": level["id"],
@@ -545,11 +509,7 @@ def draw_heroes(screen, font, font_big, font_small, mouse, selected):
     panel = pygame.Rect(380, 150, 530, 600)
     pygame.draw.rect(screen, (34, 37, 45), panel, border_radius=12)
 
-    img = load_unit_image(cfg["image"], 64) if cfg.get("image") else None
-    if img is not None:
-        screen.blit(img, (panel.x + 30, panel.y + 30))
-    else:
-        pygame.draw.circle(screen, cfg["color"], (panel.x + 62, panel.y + 62), 32)
+    pygame.draw.circle(screen, cfg["color"], (panel.x + 62, panel.y + 62), 32)
 
     screen.blit(font_big.render(cfg["name"], True, WHITE), (panel.x + 120, panel.y + 34))
     screen.blit(font.render(KIND_LABEL.get(cfg["kind"], ""), True, cfg["color"]),
@@ -566,13 +526,8 @@ def draw_heroes(screen, font, font_big, font_small, mouse, selected):
 
 def draw_unit(screen, unit, font_small):
     x, y, r = int(unit["x"]), int(unit["y"]), unit["radius"]
-    img = unit.get("image")
-    if unit["alive"] and img is not None:
-        # 有自定义头像:贴图居中;阵亡时回退为灰色圆
-        screen.blit(img, (x - img.get_width() // 2, y - img.get_height() // 2))
-    else:
-        color = unit["color"] if unit["alive"] else GRAY
-        pygame.draw.circle(screen, color, (x, y), r)
+    color = unit["color"] if unit["alive"] else GRAY
+    pygame.draw.circle(screen, color, (x, y), r)
     # 血条
     w = r * 2
     ratio = max(0, unit["hp"] / unit["max_hp"])
