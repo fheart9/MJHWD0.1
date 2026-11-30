@@ -22,7 +22,7 @@ import sys
 import pygame
 
 # ---------- 基础参数 ----------
-WIDTH, HEIGHT = 960, 600
+WIDTH, HEIGHT = 960, 900
 FPS = 60
 
 WAVE_INTERVAL = 60.0    # 每波间隔(秒);测试时可再调小
@@ -38,26 +38,26 @@ GREEN = (80, 220, 120)
 RED = (230, 70, 70)
 
 # 英雄初始配置:heal 为每次治疗量;atk=0 表示不攻击
-# 站位在屏幕最右端(怪物从左端刷新),肉盾靠前(靠左)承伤
+# 两排站位:前排 x=600(离怪近),后排 x=760;怪物从左端刷新
 # kind: melee 近战 / ranged 远程单体 / control 控制 / mage 范围法师 / support 治疗
 HERO_CONFIG = [
-    {"name": "肉盾", "x": 600, "y": 300, "hp": 600, "atk": 30,
+    # 前排 2 名
+    {"name": "肉盾", "x": 600, "y": 380, "hp": 600, "atk": 30,
      "range": 200, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0,
      "kind": "melee"},
-    {"name": "射手", "x": 720, "y": 230, "hp": 200, "atk": 22,
-     "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
-     "kind": "ranged", "ranged": True,
-     "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
-    {"name": "辅助", "x": 720, "y": 370, "hp": 180, "atk": 0,
-     "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
-     "kind": "support"},
-    # 控制:伤害为射手的 70%;命中后范围内减速并降低敌人攻击力
-    {"name": "控制", "x": 840, "y": 200, "hp": 220, "atk": round(22 * 0.70, 1),
+    {"name": "控制", "x": 600, "y": 520, "hp": 220, "atk": round(22 * 0.70, 1),
      "range": 300, "interval": 1.4, "speed": 0, "color": (180, 120, 230), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
-    # 法师:基础攻击为射手的 130%;普通弹道范围攻击,每只受自身攻击 60% 伤害
-    {"name": "法师", "x": 840, "y": 300, "hp": 180, "atk": round(22 * 1.30, 1),
+    # 后排 3 名
+    {"name": "射手", "x": 760, "y": 330, "hp": 200, "atk": 22,
+     "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
+     "kind": "ranged", "ranged": True,
+     "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
+    {"name": "辅助", "x": 760, "y": 450, "hp": 180, "atk": 0,
+     "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
+     "kind": "support"},
+    {"name": "法师", "x": 760, "y": 570, "hp": 180, "atk": round(22 * 1.30, 1),
      "range": 320, "interval": 1.6, "speed": 0, "color": (240, 110, 90), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
 ]
@@ -100,7 +100,7 @@ def make_normal_enemy(wave):
     """普通小怪:血量/攻击随波次小幅成长"""
     hp = int(60 * (1 + 0.25 * (wave - 1)))
     atk = 14 + 3 * (wave - 1)
-    y = random.randint(220, 380)
+    y = random.randint(300, 600)
     return make_unit(
         f"怪{wave}", 40, y, hp, atk, rng=34, interval=1.0,
         speed=14, color=(210, 90, 90), radius=16,
@@ -110,7 +110,7 @@ def make_normal_enemy(wave):
 def make_boss():
     """第 5 波 Boss:高攻击、高血量、移速慢"""
     return make_unit(
-        "BOSS", 40, 300, hp=1500, atk=60, rng=40, interval=1.2,
+        "BOSS", 40, 450, hp=1500, atk=60, rng=40, interval=1.2,
         speed=5.3, color=(170, 60, 200), radius=30, boss=True,
     )
 
@@ -375,7 +375,7 @@ def draw_unit(screen, unit, font_small):
 def draw(screen, state, font, font_small):
     screen.fill(BG)
     # 行进路线
-    pygame.draw.rect(screen, PATH, (0, 180, WIDTH, 240))
+    pygame.draw.rect(screen, PATH, (0, 250, WIDTH, 400))
 
     for hero in state["heroes"]:
         draw_unit(screen, hero, font_small)
