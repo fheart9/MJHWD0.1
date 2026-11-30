@@ -35,12 +35,13 @@ GREEN = (80, 220, 120)
 RED = (230, 70, 70)
 
 # 英雄初始配置:heal 为每次治疗量;atk=0 表示不攻击
+# 站位在屏幕最右端(怪物从左端刷新),肉盾靠前(靠左)承伤
 HERO_CONFIG = [
-    {"name": "肉盾", "x": 320, "y": 300, "hp": 600, "atk": 30,
+    {"name": "肉盾", "x": 600, "y": 300, "hp": 600, "atk": 30,
      "range": 100, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0},
-    {"name": "射手", "x": 470, "y": 230, "hp": 200, "atk": 22,
+    {"name": "射手", "x": 720, "y": 230, "hp": 200, "atk": 22,
      "range": 170, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0},
-    {"name": "辅助", "x": 470, "y": 370, "hp": 180, "atk": 0,
+    {"name": "辅助", "x": 720, "y": 370, "hp": 180, "atk": 0,
      "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22},
 ]
 
@@ -74,7 +75,7 @@ def make_normal_enemy(wave):
     y = random.randint(220, 380)
     return make_unit(
         f"怪{wave}", 40, y, hp, atk, rng=34, interval=1.0,
-        speed=42, color=(210, 90, 90), radius=16,
+        speed=14, color=(210, 90, 90), radius=16,
     )
 
 
@@ -82,7 +83,7 @@ def make_boss():
     """第 5 波 Boss:高攻击、高血量、移速慢"""
     return make_unit(
         "BOSS", 40, 300, hp=1500, atk=60, rng=40, interval=1.2,
-        speed=16, color=(170, 60, 200), radius=30, boss=True,
+        speed=5.3, color=(170, 60, 200), radius=30, boss=True,
     )
 
 
