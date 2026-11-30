@@ -61,7 +61,7 @@ HERO_CONFIG = [
     # 后排 3 名
     {"name": "射手", "x": 760, "y": 330, "hp": 200, "atk": 22,
      "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
-     "kind": "ranged", "ranged": True,
+     "kind": "ranged", "ranged": True, "image": "archer.png",
      "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
     {"name": "辅助", "x": 760, "y": 450, "hp": 180, "atk": 0,
      "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
@@ -78,6 +78,31 @@ _CN_FONT_FILES = [
     (r"C:\Windows\Fonts\simhei.ttf", r"C:\Windows\Fonts\simhei.ttf"),
     (r"C:\Windows\Fonts\simsun.ttc", r"C:\Windows\Fonts\simsun.ttc"),
 ]
+
+
+# 图片素材目录(与本文件同级的 assets 文件夹)
+ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+
+def load_unit_image(filename, size):
+    """加载单位头像:从顶部居中裁成正方形再缩放到 size×size;失败返回 None"""
+    path = os.path.join(ASSET_DIR, filename)
+    if not os.path.exists(path):
+        return None
+    try:
+        img = pygame.image.load(path)
+        w, h = img.get_size()
+        side = min(w, h)
+        left = (w - side) // 2
+        top = 0  # 头像从顶部裁,保留脸部与头饰
+        img = img.subsurface((left, top, side, side))
+        img = pygame.transform.smoothscale(img, (size, size))
+        try:
+            return img.convert_alpha()
+        except Exception:
+            return img
+    except Exception:
+        return None
 
 
 def load_font(size, bold=False):
@@ -157,6 +182,7 @@ def reset_game(level_id=1):
             debuff_atk=cfg.get("debuff_atk", 1.0),
             debuff_duration=cfg.get("debuff_duration", 0.0))
         h["ranged"] = cfg.get("ranged", False)
+        h["image"] = load_unit_image(cfg["image"], 40) if cfg.get("image") else None
         heroes.append(h)
     state = {
         "level_id": level["id"],
@@ -438,8 +464,13 @@ def draw_select(screen, font, font_big, font_small, mouse):
 
 def draw_unit(screen, unit, font_small):
     x, y, r = int(unit["x"]), int(unit["y"]), unit["radius"]
-    color = unit["color"] if unit["alive"] else GRAY
-    pygame.draw.circle(screen, color, (x, y), r)
+    img = unit.get("image")
+    if unit["alive"] and img is not None:
+        # 有自定义头像:贴图居中;阵亡时回退为灰色圆
+        screen.blit(img, (x - img.get_width() // 2, y - img.get_height() // 2))
+    else:
+        color = unit["color"] if unit["alive"] else GRAY
+        pygame.draw.circle(screen, color, (x, y), r)
     # 血条
     w = r * 2
     ratio = max(0, unit["hp"] / unit["max_hp"])
