@@ -98,7 +98,7 @@ def make_unit(name, x, y, hp, atk, rng, interval, speed, color,
 
 def make_normal_enemy(wave):
     """普通小怪:血量/攻击随波次小幅成长"""
-    hp = int(60 * (1 + 0.25 * (wave - 1)))
+    hp = int(120 * (1 + 0.25 * (wave - 1)))
     atk = 14 + 3 * (wave - 1)
     y = random.randint(300, 600)
     return make_unit(
@@ -110,7 +110,7 @@ def make_normal_enemy(wave):
 def make_boss():
     """第 5 波 Boss:高攻击、高血量、移速慢"""
     return make_unit(
-        "BOSS", 40, 450, hp=1500, atk=60, rng=40, interval=1.2,
+        "BOSS", 40, 450, hp=3000, atk=60, rng=40, interval=1.2,
         speed=5.3, color=(170, 60, 200), radius=30, boss=True,
     )
 
