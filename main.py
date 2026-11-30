@@ -3,11 +3,13 @@
 原型阶段:画面全部用色块,先跑通战斗逻辑,后期再换美术和特效。
 
 已实现:
-- 3 名英雄(固定站位):
+- 5 名英雄(固定站位):
   - 肉盾(前排):高血量,站在最前面承伤;
-  - 射手:攻速高,自动攻击范围内最近的敌人;
-  - 辅助:不攻击,持续给血量最低的队友回血。
-- 失败条件:三名英雄全部阵亡;没有基地塔。
+  - 射手:攻速高,普通单体弹道;技能"寒冰箭"每 20 秒射 3 支冰箭(80% 攻击);
+  - 辅助:不攻击,持续给血量最低的队友回血;
+  - 控制:伤害为射手 70%,弹道命中后范围减速 50%、降低敌人攻击 30%,持续 3 秒;
+  - 法师:基础攻击为射手 130%,普通弹道范围攻击,每只受自身攻击 60% 伤害。
+- 失败条件:所有英雄全部阵亡;没有基地塔。
 - 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为 Boss:高攻击、高血量、移速慢。
 
 操作:ESC 退出;失败/胜利后按 R 重开。
@@ -37,15 +39,27 @@ RED = (230, 70, 70)
 
 # 英雄初始配置:heal 为每次治疗量;atk=0 表示不攻击
 # 站位在屏幕最右端(怪物从左端刷新),肉盾靠前(靠左)承伤
+# kind: melee 近战 / ranged 远程单体 / control 控制 / mage 范围法师 / support 治疗
 HERO_CONFIG = [
     {"name": "肉盾", "x": 600, "y": 300, "hp": 600, "atk": 30,
-     "range": 200, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0},
+     "range": 200, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0,
+     "kind": "melee"},
     {"name": "射手", "x": 720, "y": 230, "hp": 200, "atk": 22,
      "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
-     "ranged": True,
+     "kind": "ranged", "ranged": True,
      "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
     {"name": "辅助", "x": 720, "y": 370, "hp": 180, "atk": 0,
-     "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22},
+     "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
+     "kind": "support"},
+    # 控制:伤害为射手的 70%;命中后范围内减速并降低敌人攻击力
+    {"name": "控制", "x": 840, "y": 200, "hp": 220, "atk": round(22 * 0.70, 1),
+     "range": 300, "interval": 1.4, "speed": 0, "color": (180, 120, 230), "heal": 0,
+     "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
+     "debuff_atk": 0.7, "debuff_duration": 3.0},
+    # 法师:基础攻击为射手的 130%;普通弹道范围攻击,每只受自身攻击 60% 伤害
+    {"name": "法师", "x": 840, "y": 300, "hp": 180, "atk": round(22 * 1.30, 1),
+     "range": 320, "interval": 1.6, "speed": 0, "color": (240, 110, 90), "heal": 0,
+     "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
 ]
 
 
@@ -63,7 +77,9 @@ def dist(a, b):
 
 def make_unit(name, x, y, hp, atk, rng, interval, speed, color,
               heal=0, radius=18, boss=False,
-              skill=None, skill_interval=0.0, skill_ratio=1.0, skill_shots=1):
+              skill=None, skill_interval=0.0, skill_ratio=1.0, skill_shots=1,
+              kind="melee", aoe_radius=0, aoe_ratio=1.0,
+              debuff_radius=0, debuff_slow=1.0, debuff_atk=1.0, debuff_duration=0.0):
     return {
         "name": name, "x": x, "y": y, "hp": hp, "max_hp": hp,
         "atk": atk, "range": rng, "interval": interval, "cooldown": 0.0,
@@ -72,6 +88,11 @@ def make_unit(name, x, y, hp, atk, rng, interval, speed, color,
         "skill": skill, "skill_interval": skill_interval,
         "skill_ratio": skill_ratio, "skill_shots": skill_shots,
         "skill_cd": skill_interval,
+        "kind": kind, "aoe_radius": aoe_radius, "aoe_ratio": aoe_ratio,
+        "debuff_radius": debuff_radius, "debuff_slow": debuff_slow,
+        "debuff_atk": debuff_atk, "debuff_duration": debuff_duration,
+        # 敌人身上的减速/减攻状态(剩余时间与系数)
+        "debuff_t": 0.0, "debuff_slow_mul": 1.0, "debuff_atk_mul": 1.0,
     }
 
 
@@ -103,7 +124,13 @@ def reset_game():
             atk=cfg["atk"], rng=cfg["range"], interval=cfg["interval"],
             speed=cfg["speed"], color=cfg["color"], heal=cfg["heal"],
             skill=cfg.get("skill"), skill_interval=cfg.get("skill_interval", 0.0),
-            skill_ratio=cfg.get("skill_ratio", 1.0), skill_shots=cfg.get("skill_shots", 1))
+            skill_ratio=cfg.get("skill_ratio", 1.0), skill_shots=cfg.get("skill_shots", 1),
+            kind=cfg.get("kind", "melee"),
+            aoe_radius=cfg.get("aoe_radius", 0), aoe_ratio=cfg.get("aoe_ratio", 1.0),
+            debuff_radius=cfg.get("debuff_radius", 0),
+            debuff_slow=cfg.get("debuff_slow", 1.0),
+            debuff_atk=cfg.get("debuff_atk", 1.0),
+            debuff_duration=cfg.get("debuff_duration", 0.0))
         h["ranged"] = cfg.get("ranged", False)
         heroes.append(h)
     state = {
@@ -153,14 +180,27 @@ def nearest_in_range_list(unit, targets, rng, n):
     return in_range[:n]
 
 
-def fire_projectile(state, hero, target, damage, color):
-    """从英雄位置向目标发射一支可见弹道"""
+def fire_projectile(state, hero, target, damage, color, kind="single",
+                    aoe_radius=0, aoe_ratio=1.0,
+                    debuff_radius=0, debuff_slow=1.0, debuff_atk=1.0, debuff_duration=0.0):
+    """从英雄位置向目标发射一支可见弹道
+    kind: single 单体 / aoe 范围伤害 / control 命中后范围减速减攻"""
     state["projectiles"].append({
         "x": hero["x"], "y": hero["y"],
         "tx": target["x"], "ty": target["y"],
         "target": target, "speed": 420,
-        "damage": damage, "color": color, "alive": True,
+        "damage": damage, "color": color, "alive": True, "kind": kind,
+        "aoe_radius": aoe_radius, "aoe_ratio": aoe_ratio,
+        "debuff_radius": debuff_radius, "debuff_slow": debuff_slow,
+        "debuff_atk": debuff_atk, "debuff_duration": debuff_duration,
     })
+
+
+def apply_debuff(enemy, p):
+    """给敌人挂上减速/减攻状态(刷新持续时间)"""
+    enemy["debuff_t"] = p["debuff_duration"]
+    enemy["debuff_slow_mul"] = p["debuff_slow"]
+    enemy["debuff_atk_mul"] = p["debuff_atk"]
 
 
 def deal_damage(state, target, damage, floater_color):
@@ -217,6 +257,23 @@ def update(state, dt):
                 ally["hp"] = min(ally["max_hp"], ally["hp"] + hero["heal"])
                 add_floater(state, ally["x"], ally["y"], f"+{hero['heal']}", (120, 255, 150))
                 hero["cooldown"] = hero["interval"]
+        elif hero["kind"] == "control":  # 控制:弹道命中后范围减速+减攻
+            target = nearest_in_range(hero, enemies, hero["range"])
+            if target and hero["cooldown"] <= 0:
+                fire_projectile(
+                    state, hero, target, hero["atk"], hero["color"],
+                    kind="control", debuff_radius=hero["debuff_radius"],
+                    debuff_slow=hero["debuff_slow"], debuff_atk=hero["debuff_atk"],
+                    debuff_duration=hero["debuff_duration"])
+                hero["cooldown"] = hero["interval"]
+        elif hero["kind"] == "mage":  # 法师:弹道命中后范围伤害(自身攻击的 aoe_ratio)
+            target = nearest_in_range(hero, enemies, hero["range"])
+            if target and hero["cooldown"] <= 0:
+                dmg = hero["atk"] * hero["aoe_ratio"]
+                fire_projectile(
+                    state, hero, target, dmg, hero["color"],
+                    kind="aoe", aoe_radius=hero["aoe_radius"], aoe_ratio=hero["aoe_ratio"])
+                hero["cooldown"] = hero["interval"]
         elif hero.get("ranged"):  # 射手:弹道攻击 + 寒冰箭技能
             # 技能:寒冰箭,每 skill_interval 秒射出 skill_shots 支,伤害为攻击力的 skill_ratio
             if hero["skill"] and hero["skill_cd"] <= 0:
@@ -243,17 +300,21 @@ def update(state, dt):
         if not enemy["alive"]:
             continue
         enemy["cooldown"] -= dt
+        enemy["debuff_t"] -= dt
+        slow_mul = enemy["debuff_slow_mul"] if enemy["debuff_t"] > 0 else 1.0
+        atk_mul = enemy["debuff_atk_mul"] if enemy["debuff_t"] > 0 else 1.0
+        eff_atk = enemy["atk"] * atk_mul
         hero = nearest_in_range(enemy, heroes, enemy["range"])
         if hero:  # 近身攻击英雄
             if enemy["cooldown"] <= 0:
-                hero["hp"] -= enemy["atk"]
-                add_floater(state, hero["x"], hero["y"], f"-{enemy['atk']}", (255, 110, 110))
+                hero["hp"] -= eff_atk
+                add_floater(state, hero["x"], hero["y"], f"-{int(round(eff_atk))}", (255, 110, 110))
                 enemy["cooldown"] = enemy["interval"]
                 if hero["hp"] <= 0:
                     hero["hp"] = 0
                     hero["alive"] = False
-        else:  # 无近身目标则继续向右行进,走出屏幕后离场
-            enemy["x"] += enemy["speed"] * dt
+        else:  # 无近身目标则继续向右行进(受减速影响),走出屏幕后离场
+            enemy["x"] += enemy["speed"] * slow_mul * dt
 
     # 清理阵亡或走出屏幕的敌人
     state["enemies"] = [e for e in enemies if e["alive"] and e["x"] <= WIDTH + 40]
@@ -265,8 +326,19 @@ def update(state, dt):
         dx, dy = p["tx"] - p["x"], p["ty"] - p["y"]
         d = (dx * dx + dy * dy) ** 0.5
         if d <= 8:
-            if p["target"] and p["target"]["alive"]:
-                deal_damage(state, p["target"], p["damage"], p["color"])
+            if p["kind"] == "aoe":  # 法师:范围伤害
+                for e in enemies:
+                    if e["alive"] and dist(e, p) <= p["aoe_radius"]:
+                        deal_damage(state, e, p["damage"], p["color"])
+            elif p["kind"] == "control":  # 控制:主目标受伤,范围内挂减速/减攻
+                if p["target"] and p["target"]["alive"]:
+                    deal_damage(state, p["target"], p["damage"], p["color"])
+                for e in enemies:
+                    if e["alive"] and dist(e, p) <= p["debuff_radius"]:
+                        apply_debuff(e, p)
+            else:  # 单体弹道
+                if p["target"] and p["target"]["alive"]:
+                    deal_damage(state, p["target"], p["damage"], p["color"])
             p["alive"] = False
         else:
             p["x"] += dx / d * p["speed"] * dt
@@ -310,7 +382,7 @@ def draw(screen, state, font, font_small):
     for enemy in state["enemies"]:
         draw_unit(screen, enemy, font_small)
 
-    # 弹道颜色标记(普通攻击/技能)
+    # 弹道颜色标记(普通攻击/技能/范围/控制)
     for p in state["projectiles"]:
         pygame.draw.circle(screen, p["color"], (int(p["x"]), int(p["y"])), 5)
         dx, dy = p["tx"] - p["x"], p["ty"] - p["y"]
@@ -318,6 +390,19 @@ def draw(screen, state, font, font_small):
         if d > 0:
             tail = (p["x"] - dx / d * 12, p["y"] - dy / d * 12)
             pygame.draw.line(screen, p["color"], (p["x"], p["y"]), tail, 2)
+        # 范围/控制弹道:在目标点画出影响范围圈
+        if p["kind"] == "aoe":
+            pygame.draw.circle(screen, p["color"], (int(p["tx"]), int(p["ty"])),
+                               p["aoe_radius"], 1)
+        elif p["kind"] == "control":
+            pygame.draw.circle(screen, p["color"], (int(p["tx"]), int(p["ty"])),
+                               p["debuff_radius"], 1)
+
+    # 被减速/减攻的敌人画一圈紫色标记
+    for e in state["enemies"]:
+        if e["alive"] and e["debuff_t"] > 0:
+            pygame.draw.circle(screen, (180, 120, 230),
+                               (int(e["x"]), int(e["y"])), e["radius"] + 4, 1)
 
     # 伤害/治疗飘字
     for f in state["floaters"]:
