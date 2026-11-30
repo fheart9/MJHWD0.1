@@ -10,13 +10,14 @@
   - 控制:伤害为射手 70%,弹道命中后范围减速 50%、降低敌人攻击 30%,持续 3 秒;
   - 法师:基础攻击为射手 130%,普通弹道范围攻击,每只受自身攻击 60% 伤害。
 - 失败条件:所有英雄全部阵亡;没有基地塔。
-- 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为 Boss:高攻击、高血量、移速慢。
+- 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为魔王:高攻击、高血量、移速慢。
 - 流程:主界面 → 开始挑战 / 关卡选择 → 进入第一关;战斗结束可再来一次或返回主菜单。
 
 操作:鼠标点击按钮;战斗中 ESC 退出,结束后按 R 重开。
 调难度:直接改下方常量(血量、攻击、攻速、移速、波次间隔等)。
 """
 
+import os
 import random
 import sys
 
@@ -32,7 +33,7 @@ TOTAL_WAVES = 5
 
 # 关卡列表:目前只有第一关可用,其余为占位(锁定)
 LEVELS = [
-    {"id": 1, "name": "第一关", "desc": "5 波 · 每波 60 只 · 结尾 Boss", "unlocked": True},
+    {"id": 1, "name": "第一关", "desc": "5 波 · 每波 60 只 · 结尾魔王", "unlocked": True},
     {"id": 2, "name": "第二关", "desc": "敬请期待", "unlocked": False},
     {"id": 3, "name": "第三关", "desc": "敬请期待", "unlocked": False},
 ]
@@ -71,10 +72,25 @@ HERO_CONFIG = [
 ]
 
 
+# 中文字体候选:(常规体, 粗体),按顺序尝试,保证中文能正常显示(不出方框)
+_CN_FONT_FILES = [
+    (r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\msyhbd.ttc"),
+    (r"C:\Windows\Fonts\simhei.ttf", r"C:\Windows\Fonts\simhei.ttf"),
+    (r"C:\Windows\Fonts\simsun.ttc", r"C:\Windows\Fonts\simsun.ttc"),
+]
+
+
 def load_font(size, bold=False):
-    """优先用系统字体;枚举系统字体失败时退回 pygame 内置字体"""
+    """优先加载系统中文宋体/黑体字体文件;失败再退回系统字体名,最后用内置字体"""
+    for regular, boldf in _CN_FONT_FILES:
+        path = boldf if bold and os.path.exists(boldf) else regular
+        if os.path.exists(path):
+            try:
+                return pygame.font.Font(path, size)
+            except Exception:
+                continue
     try:
-        return pygame.font.SysFont("consolas", size, bold=bold)
+        return pygame.font.SysFont("microsoftyahei", size, bold=bold)
     except Exception:
         return pygame.font.Font(None, size)
 
@@ -116,9 +132,9 @@ def make_normal_enemy(wave):
 
 
 def make_boss():
-    """第 5 波 Boss:高攻击、高血量、移速慢"""
+    """第 5 波魔王:高攻击、高血量、移速慢"""
     return make_unit(
-        "BOSS", 40, 450, hp=3000, atk=60, rng=40, interval=1.2,
+        "魔王", 40, 450, hp=3000, atk=60, rng=40, interval=1.2,
         speed=5.3, color=(170, 60, 200), radius=30, boss=True,
     )
 
@@ -382,8 +398,8 @@ def draw_button(screen, rect, text, font, text_color=WHITE,
 def draw_menu(screen, font, font_big, font_small, mouse):
     """主界面:开始挑战 / 关卡选择,返回按钮矩形"""
     screen.fill(BG)
-    title = font_big.render("MJHWD 0.1", True, WHITE)
-    sub = font.render("梦境护卫队 · 卡牌塔防原型", True, GRAY)
+    title = font_big.render("梦境护卫队", True, WHITE)
+    sub = font.render("卡牌塔防原型 0.1", True, GRAY)
     screen.blit(title, title.get_rect(center=(WIDTH // 2, 240)))
     screen.blit(sub, sub.get_rect(center=(WIDTH // 2, 305)))
 
@@ -484,9 +500,9 @@ def draw(screen, state, font, font_small):
     if state["state"] != "running":
         big = load_font(44, bold=True)
         if state["state"] == "victory":
-            title, color = "VICTORY 通关!", GREEN
+            title, color = "胜利！通关！", GREEN
         else:
-            title, color = "DEFEAT 队伍全灭", RED
+            title, color = "失败！队伍全灭", RED
         t = big.render(title, True, color)
         screen.blit(t, t.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 40)))
 
@@ -501,7 +517,7 @@ def draw(screen, state, font, font_small):
 def main():
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
-    pygame.display.set_caption("MJHWD 0.1")
+    pygame.display.set_caption("梦境护卫队")
     clock = pygame.time.Clock()
     font = load_font(24)
     font_small = load_font(16)
