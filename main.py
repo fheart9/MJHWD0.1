@@ -8,7 +8,7 @@
   - 射手:攻速高,自动攻击范围内最近的敌人;
   - 辅助:不攻击,持续给血量最低的队友回血。
 - 失败条件:三名英雄全部阵亡;没有基地塔。
-- 第一波开局直接出场;之后每 180 秒(3 分钟)出一波,共 5 波;第 5 波为 Boss:高攻击、高血量、移速慢。
+- 第一波开局直接出场;之后每 60 秒(1 分钟)出一波,共 5 波;每波 60 只怪,出场时间在这 1 分钟内均匀随机分布,Y 坐标随机;第 5 波为 Boss:高攻击、高血量、移速慢。
 
 操作:ESC 退出;失败/胜利后按 R 重开。
 调难度:直接改下方常量(血量、攻击、攻速、移速、波次间隔等)。
@@ -23,7 +23,8 @@ import pygame
 WIDTH, HEIGHT = 960, 600
 FPS = 60
 
-WAVE_INTERVAL = 180.0   # 每波间隔(秒),180 = 3 分钟;测试时可改成 20 左右
+WAVE_INTERVAL = 60.0    # 每波间隔(秒);测试时可再调小
+ENEMIES_PER_WAVE = 60   # 每波普通怪数量
 TOTAL_WAVES = 5
 
 # 颜色
@@ -104,21 +105,22 @@ def reset_game():
         "wave_timer": 0.0,      # 距下一波的计时
         "state": "running",     # running / victory / defeat
     }
-    # 第一波直接出场,不等待 3 分钟;后续波次仍按 WAVE_INTERVAL 间隔刷新
+    # 第一波直接出场;后续波次按 WAVE_INTERVAL 间隔刷新
     state["wave"] = 1
     spawn_wave(state)
     return state
 
 
 def spawn_wave(state):
-    """生成指定波次的敌人,加入待出场队列(错峰出场)"""
+    """生成指定波次的敌人,加入待出场队列;
+    普通怪在本波间隔内均匀随机时间出场,Y 坐标在怪物生成时随机"""
     wave = state["wave"]
     if wave == TOTAL_WAVES:
         state["pending"].append((make_boss(), 0.0))
         return
-    count = 2 + wave
-    for i in range(count):
-        state["pending"].append((make_normal_enemy(wave), i * 1.5))
+    for _ in range(ENEMIES_PER_WAVE):
+        delay = random.uniform(0, WAVE_INTERVAL)
+        state["pending"].append((make_normal_enemy(wave), delay))
 
 
 def nearest_in_range(unit, targets, rng):
