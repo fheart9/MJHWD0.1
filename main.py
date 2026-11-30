@@ -47,65 +47,78 @@ GRAY = (120, 120, 120)
 GREEN = (80, 220, 120)
 RED = (230, 70, 70)
 
+# 品质分级:B 蓝 / A 紫 / S 橙;每职业各 1 名
+GRADE_COLOR = {"B": (90, 140, 220), "A": (180, 120, 230), "S": (240, 160, 60)}
+GRADE_LABEL = {"B": "B级", "A": "A级", "S": "S级"}
+
+# 抽卡概率与价格(原型默认值,可在此调整)
+RATE_S = 0.05            # S 级概率
+RATE_A = 0.30            # A 级概率
+RATE_B = 0.65            # B 级概率
+COST_SINGLE = 100        # 单抽钻石
+COST_TEN = 900           # 十连抽钻石(九折)
+START_GEMS = 1000        # 初始钻石
+MAX_PARTY = 5            # 上阵人数上限
+
 # 英雄初始配置:heal 为每次治疗量;atk=0 表示不攻击
 # 两排站位:前排 x=600(离怪近),后排 x=760;怪物从左端刷新
 # kind: melee 近战 / ranged 远程单体 / control 控制 / mage 范围法师 / support 治疗
 # 每职业 3 名:现有 1 名 + 新增 2 名三国人物;同职业机制与基线数值一致,仅颜色/名字不同
 HERO_CONFIG = [
     # ---- 前排:肉盾(melee) 3 名 ----
-    {"name": "刘备", "x": 600, "y": 300, "hp": 600, "atk": 30, "on": True,
+    {"name": "刘备", "x": 600, "y": 300, "hp": 600, "atk": 30, "on": True, "grade": "B", "owned": True,
      "range": 200, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0,
      "kind": "melee"},
-    {"name": "关羽", "x": 600, "y": 360, "hp": 640, "atk": 32, "on": True,
+    {"name": "关羽", "x": 600, "y": 360, "hp": 640, "atk": 32, "on": False, "grade": "A", "owned": False,
      "range": 200, "interval": 1.2, "speed": 0, "color": (70, 110, 200), "heal": 0,
      "kind": "melee"},
-    {"name": "张飞", "x": 600, "y": 420, "hp": 680, "atk": 28, "on": True,
+    {"name": "张飞", "x": 600, "y": 420, "hp": 680, "atk": 28, "on": False, "grade": "S", "owned": False,
      "range": 200, "interval": 1.3, "speed": 0, "color": (110, 160, 230), "heal": 0,
      "kind": "melee"},
     # ---- 前排:控制(control) 3 名 ----
-    {"name": "刘禅", "x": 600, "y": 480, "hp": 220, "atk": round(22 * 0.70, 1), "on": True,
+    {"name": "刘禅", "x": 600, "y": 480, "hp": 220, "atk": round(22 * 0.70, 1), "on": True, "grade": "B", "owned": True,
      "range": 300, "interval": 1.4, "speed": 0, "color": (180, 120, 230), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
-    {"name": "司马懿", "x": 600, "y": 540, "hp": 210, "atk": round(22 * 0.70, 1), "on": True,
+    {"name": "司马懿", "x": 600, "y": 540, "hp": 210, "atk": round(22 * 0.70, 1), "on": False, "grade": "S", "owned": False,
      "range": 300, "interval": 1.4, "speed": 0, "color": (150, 90, 200), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
-    {"name": "郭嘉", "x": 600, "y": 600, "hp": 200, "atk": round(22 * 0.70, 1), "on": True,
+    {"name": "郭嘉", "x": 600, "y": 600, "hp": 200, "atk": round(22 * 0.70, 1), "on": False, "grade": "A", "owned": False,
      "range": 300, "interval": 1.3, "speed": 0, "color": (200, 150, 240), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
     # ---- 后排:射手(ranged) 3 名 ----
-    {"name": "孙尚香", "x": 760, "y": 280, "hp": 200, "atk": 22, "on": True,
+    {"name": "孙尚香", "x": 760, "y": 280, "hp": 200, "atk": 22, "on": False, "grade": "A", "owned": False,
      "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
      "kind": "ranged", "ranged": True,
      "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
-    {"name": "黄忠", "x": 760, "y": 320, "hp": 190, "atk": 23, "on": True,
+    {"name": "黄忠", "x": 760, "y": 320, "hp": 190, "atk": 23, "on": False, "grade": "S", "owned": False,
      "range": 360, "interval": 0.38, "speed": 0, "color": (210, 160, 50), "heal": 0,
      "kind": "ranged", "ranged": True,
      "skill": "烈弓", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
-    {"name": "夏侯渊", "x": 760, "y": 360, "hp": 190, "atk": 21, "on": True,
+    {"name": "夏侯渊", "x": 760, "y": 360, "hp": 190, "atk": 21, "on": True, "grade": "B", "owned": True,
      "range": 350, "interval": 0.33, "speed": 0, "color": (240, 200, 100), "heal": 0,
      "kind": "ranged", "ranged": True,
      "skill": "疾影箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
     # ---- 后排:辅助(support) 3 名 ----
-    {"name": "虞姬", "x": 760, "y": 400, "hp": 180, "atk": 0, "on": True,
+    {"name": "虞姬", "x": 760, "y": 400, "hp": 180, "atk": 0, "on": False, "grade": "A", "owned": False,
      "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
      "kind": "support"},
-    {"name": "华佗", "x": 760, "y": 440, "hp": 170, "atk": 0, "on": True,
+    {"name": "华佗", "x": 760, "y": 440, "hp": 170, "atk": 0, "on": False, "grade": "S", "owned": False,
      "range": 150, "interval": 0.9, "speed": 0, "color": (70, 190, 120), "heal": 26,
      "kind": "support"},
-    {"name": "鲁肃", "x": 760, "y": 480, "hp": 190, "atk": 0, "on": True,
+    {"name": "鲁肃", "x": 760, "y": 480, "hp": 190, "atk": 0, "on": True, "grade": "B", "owned": True,
      "range": 150, "interval": 1.1, "speed": 0, "color": (120, 220, 160), "heal": 20,
      "kind": "support"},
     # ---- 后排:法师(mage) 3 名 ----
-    {"name": "诸葛亮", "x": 760, "y": 520, "hp": 180, "atk": round(22 * 1.30, 1), "on": True,
+    {"name": "诸葛亮", "x": 760, "y": 520, "hp": 180, "atk": round(22 * 1.30, 1), "on": False, "grade": "S", "owned": False,
      "range": 320, "interval": 1.6, "speed": 0, "color": (240, 110, 90), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
-    {"name": "周瑜", "x": 760, "y": 560, "hp": 170, "atk": round(22 * 1.30, 1), "on": True,
+    {"name": "周瑜", "x": 760, "y": 560, "hp": 170, "atk": round(22 * 1.30, 1), "on": False, "grade": "A", "owned": False,
      "range": 320, "interval": 1.5, "speed": 0, "color": (220, 80, 70), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
-    {"name": "陆逊", "x": 760, "y": 600, "hp": 175, "atk": round(22 * 1.30, 1), "on": True,
+    {"name": "陆逊", "x": 760, "y": 600, "hp": 175, "atk": round(22 * 1.30, 1), "on": True, "grade": "B", "owned": True,
      "range": 320, "interval": 1.7, "speed": 0, "color": (250, 140, 110), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
 ]
@@ -183,7 +196,7 @@ def reset_game(level_id=1):
     level = next((lv for lv in LEVELS if lv["id"] == level_id), LEVELS[0])
     heroes = []
     for cfg in HERO_CONFIG:
-        if not cfg.get("on", True):
+        if not cfg.get("owned", False) or not cfg.get("on", True):
             continue
         h = make_unit(
             name=cfg["name"], x=cfg["x"], y=cfg["y"], hp=cfg["hp"],
@@ -444,16 +457,18 @@ def draw_menu(screen, font, font_big, font_small, mouse):
     screen.blit(title, title.get_rect(center=(WIDTH // 2, 240)))
     screen.blit(sub, sub.get_rect(center=(WIDTH // 2, 305)))
 
-    start_rect = pygame.Rect(WIDTH // 2 - 150, 340, 300, 64)
-    select_rect = pygame.Rect(WIDTH // 2 - 150, 430, 300, 64)
-    heroes_rect = pygame.Rect(WIDTH // 2 - 150, 520, 300, 64)
+    start_rect = pygame.Rect(WIDTH // 2 - 150, 320, 300, 60)
+    select_rect = pygame.Rect(WIDTH // 2 - 150, 400, 300, 60)
+    heroes_rect = pygame.Rect(WIDTH // 2 - 150, 480, 300, 60)
+    shop_rect = pygame.Rect(WIDTH // 2 - 150, 560, 300, 60)
     draw_button(screen, start_rect, "开始挑战", font, hover=start_rect.collidepoint(mouse))
     draw_button(screen, select_rect, "关卡选择", font, hover=select_rect.collidepoint(mouse))
     draw_button(screen, heroes_rect, "英雄图鉴", font, hover=heroes_rect.collidepoint(mouse))
+    draw_button(screen, shop_rect, "商城抽卡", font, hover=shop_rect.collidepoint(mouse))
 
     tip = font_small.render("ESC 退出游戏", True, GRAY)
-    screen.blit(tip, tip.get_rect(center=(WIDTH // 2, 620)))
-    return {"start": start_rect, "select": select_rect, "heroes": heroes_rect}
+    screen.blit(tip, tip.get_rect(center=(WIDTH // 2, 650)))
+    return {"start": start_rect, "select": select_rect, "heroes": heroes_rect, "shop": shop_rect}
 
 
 def draw_select(screen, font, font_big, font_small, mouse):
@@ -479,6 +494,67 @@ def draw_select(screen, font, font_big, font_small, mouse):
     return {"levels": level_rects, "back": back_rect}
 
 
+def draw_shop(screen, font, font_big, font_small, mouse, gems, last_draws):
+    """商城抽卡界面:钻石余额、单抽/十连按钮、抽取结果;返回按钮矩形"""
+    screen.fill(BG)
+    title = font_big.render("商城 · 抽卡", True, WHITE)
+    screen.blit(title, title.get_rect(center=(WIDTH // 2, 50)))
+
+    back_rect = pygame.Rect(40, 26, 130, 46)
+    draw_button(screen, back_rect, "返回", font, hover=back_rect.collidepoint(mouse))
+
+    gems_text = font.render(f"钻石：{gems}", True, (240, 210, 90))
+    screen.blit(gems_text, gems_text.get_rect(topright=(WIDTH - 40, 36)))
+
+    # 抽卡按钮
+    single_rect = pygame.Rect(WIDTH // 2 - 320, 130, 280, 84)
+    ten_rect = pygame.Rect(WIDTH // 2 + 40, 130, 280, 84)
+    single_ok = gems >= COST_SINGLE
+    ten_ok = gems >= COST_TEN
+    draw_button(screen, single_rect, f"单抽（{COST_SINGLE} 钻）", font,
+                bg=(60, 64, 76) if single_ok else (40, 42, 50),
+                hover=single_ok and single_rect.collidepoint(mouse))
+    draw_button(screen, ten_rect, f"十连抽（{COST_TEN} 钻）", font,
+                bg=(60, 64, 76) if ten_ok else (40, 42, 50),
+                hover=ten_ok and ten_rect.collidepoint(mouse))
+
+    rate_tip = font_small.render(
+        f"概率：S 级 {int(RATE_S * 100)}%  /  A 级 {int(RATE_A * 100)}%  /  B 级 {int(RATE_B * 100)}%",
+        True, GRAY)
+    screen.blit(rate_tip, rate_tip.get_rect(center=(WIDTH // 2, 238)))
+
+    # 结果面板
+    panel = pygame.Rect(50, 270, 860, 580)
+    pygame.draw.rect(screen, (34, 37, 45), panel, border_radius=12)
+    screen.blit(font.render("本次抽取结果", True, WHITE), (panel.x + 24, panel.y + 16))
+
+    if last_draws:
+        # 两列排布,每列最多 5 条
+        col_w = (panel.width - 48) // 2
+        for i, (cfg, is_new) in enumerate(last_draws):
+            col = i // 5
+            row = i % 5
+            rx = panel.x + 24 + col * (col_w + 0)
+            ry = panel.y + 64 + row * 96
+            card = pygame.Rect(rx, ry, col_w - 12, 84)
+            grade = cfg.get("grade", "B")
+            gc = GRADE_COLOR.get(grade, WHITE)
+            pygame.draw.rect(screen, (50, 54, 64), card, border_radius=10)
+            pygame.draw.circle(screen, gc, (card.x + 30, card.y + 42), 18)
+            screen.blit(font.render(cfg["name"], True, WHITE), (card.x + 64, card.y + 16))
+            screen.blit(font_small.render(GRADE_LABEL.get(grade, ""), True, gc),
+                        (card.x + 64, card.y + 46))
+            tag = "新获得" if is_new else "已拥有"
+            tag_color = GREEN if is_new else GRAY
+            screen.blit(font_small.render(tag, True, tag_color),
+                        (card.x + col_w - 90, card.y + 30))
+    else:
+        empty = font_small.render("暂无抽取记录，点击上方按钮抽卡", True, GRAY)
+        screen.blit(empty, empty.get_rect(center=panel.center))
+
+    return {"single": single_rect, "ten": ten_rect, "back": back_rect}
+
+
 # 英雄定位标签(图鉴展示用)
 KIND_LABEL = {
     "melee": "前排 · 肉盾",
@@ -494,9 +570,36 @@ def party_count():
     return sum(1 for c in HERO_CONFIG if c.get("on", True))
 
 
+def roll_grade():
+    """按概率随机一个品质:S 橙 / A 紫 / B 蓝"""
+    r = random.random()
+    if r < RATE_S:
+        return "S"
+    if r < RATE_S + RATE_A:
+        return "A"
+    return "B"
+
+
+def draw_one():
+    """单抽:先 roll 品质,再在该品质英雄中随机;返回(英雄配置, 是否新获得)"""
+    grade = roll_grade()
+    pool = [c for c in HERO_CONFIG if c.get("grade") == grade]
+    cfg = random.choice(pool)
+    is_new = not cfg.get("owned", False)
+    if is_new:
+        cfg["owned"] = True
+    return cfg, is_new
+
+
+def draw_gacha(times):
+    """连续抽 times 次,返回 [(英雄配置, 是否新获得), ...]"""
+    return [draw_one() for _ in range(times)]
+
+
 def hero_detail_rows(cfg):
     """返回图鉴中该英雄的(标签, 数值)明细行:基础数值 + 职业特性"""
     rows = [
+        ("品质", GRADE_LABEL.get(cfg.get("grade"), "")),
         ("生命", str(cfg["hp"])),
         ("攻击", str(cfg["atk"]) if cfg["atk"] > 0 else "—（不攻击）"),
         ("射程", str(cfg["range"])),
@@ -526,7 +629,7 @@ def hero_detail_rows(cfg):
 
 
 def draw_heroes(screen, font, font_big, font_small, mouse, selected):
-    """英雄图鉴界面:上方上阵阵容区,下方英雄列表 + 右侧详情;返回卡片与返回按钮"""
+    """英雄图鉴界面:上方上阵阵容(固定 5 槽),下方英雄列表 + 右侧详情;返回卡片与返回按钮"""
     screen.fill(BG)
     title = font_big.render("英雄图鉴", True, WHITE)
     screen.blit(title, title.get_rect(center=(WIDTH // 2, 44)))
@@ -536,62 +639,86 @@ def draw_heroes(screen, font, font_big, font_small, mouse, selected):
 
     party = [cfg for cfg in HERO_CONFIG if cfg.get("on", True)]
 
-    # 上方:上阵阵容区(标签自动换行,不设人数上限)
-    party_panel = pygame.Rect(50, 84, 860, 130)
+    # 上方:上阵阵容(固定 MAX_PARTY 个槽位)
+    party_panel = pygame.Rect(50, 84, 860, 110)
     pygame.draw.rect(screen, (34, 37, 45), party_panel, border_radius=12)
-    screen.blit(font.render(f"上阵阵容（{len(party)}/{len(HERO_CONFIG)}）", True, WHITE),
+    screen.blit(font.render(f"上阵阵容（{len(party)}/{MAX_PARTY}）", True, WHITE),
                 (party_panel.x + 24, party_panel.y + 12))
 
-    if party:
-        tag_w, tag_h, tag_gap = 112, 28, 10
-        lx = party_panel.x + 24
-        ly = party_panel.y + 50
-        for cfg in party:
-            if lx + tag_w > party_panel.right - 24:
-                lx = party_panel.x + 24
-                ly += tag_h + 8
-            tag = pygame.Rect(lx, ly, tag_w, tag_h)
-            pygame.draw.rect(screen, (50, 54, 64), tag, border_radius=8)
-            pygame.draw.circle(screen, cfg["color"], (tag.x + 18, tag.y + 14), 10)
+    slot_w, slot_gap = 150, 15
+    slot_x0 = party_panel.x + 24
+    slot_y = party_panel.y + 48
+    for i in range(MAX_PARTY):
+        sx = slot_x0 + i * (slot_w + slot_gap)
+        slot = pygame.Rect(sx, slot_y, slot_w, 48)
+        if i < len(party):
+            cfg = party[i]
+            gc = GRADE_COLOR.get(cfg.get("grade"), WHITE)
+            pygame.draw.rect(screen, (50, 54, 64), slot, border_radius=8)
+            pygame.draw.circle(screen, gc, (slot.x + 26, slot.y + 24), 14)
             screen.blit(font_small.render(cfg["name"], True, WHITE),
-                        (tag.x + 36, tag.y + 6))
-            lx += tag_w + tag_gap
-    else:
-        empty = font_small.render("暂无上阵英雄,请在下方列表勾选", True, GRAY)
-        screen.blit(empty, empty.get_rect(center=party_panel.center))
+                        (slot.x + 50, slot.y + 6))
+            screen.blit(font_small.render(GRADE_LABEL.get(cfg.get("grade"), ""), True, gc),
+                        (slot.x + 50, slot.y + 26))
+        else:
+            pygame.draw.rect(screen, (40, 42, 50), slot, border_radius=8)
+            empty = font_small.render("空", True, GRAY)
+            screen.blit(empty, empty.get_rect(center=slot.center))
 
     # 下方:左侧紧凑英雄列表
     cards = []
-    y = 232
+    y = 214
     card_h, card_step = 36, 42
     for idx, cfg in enumerate(HERO_CONFIG):
         rect = pygame.Rect(50, y, 290, card_h)
         is_sel = idx == selected
+        owned = cfg.get("owned", False)
         is_on = cfg.get("on", True)
-        bg = (70, 76, 92) if is_sel else (50, 54, 64)
-        if rect.collidepoint(mouse) and not is_sel:
+        grade = cfg.get("grade", "B")
+        gc = GRADE_COLOR.get(grade, WHITE)
+        if not owned:
+            bg = (38, 40, 48)
+        elif is_sel:
+            bg = (70, 76, 92)
+        else:
+            bg = (50, 54, 64)
+        if owned and rect.collidepoint(mouse) and not is_sel:
             bg = (62, 67, 80)
         pygame.draw.rect(screen, bg, rect, border_radius=8)
-        pygame.draw.circle(screen, cfg["color"], (rect.x + 22, rect.y + 18), 12)
-        screen.blit(font_small.render(cfg["name"], True, WHITE), (rect.x + 42, rect.y + 3))
+        dot_color = gc if owned else (70, 72, 80)
+        pygame.draw.circle(screen, dot_color, (rect.x + 22, rect.y + 18), 12)
+        name_color = WHITE if owned else GRAY
+        screen.blit(font_small.render(cfg["name"], True, name_color), (rect.x + 42, rect.y + 3))
         screen.blit(font_small.render(KIND_LABEL.get(cfg["kind"], ""), True, GRAY),
                     (rect.x + 42, rect.y + 20))
-        tag = "上阵中" if is_on else "未上阵"
-        tag_color = GREEN if is_on else GRAY
-        screen.blit(font_small.render(tag, True, tag_color), (rect.x + 200, rect.y + 10))
+        # 品质徽章
+        screen.blit(font_small.render(GRADE_LABEL.get(grade, ""), True, gc if owned else GRAY),
+                    (rect.x + 150, rect.y + 10))
+        # 状态标签
+        if not owned:
+            tag, tag_color = "未拥有", GRAY
+        elif is_on:
+            tag, tag_color = "上阵中", GREEN
+        else:
+            tag, tag_color = "未上阵", GRAY
+        screen.blit(font_small.render(tag, True, tag_color), (rect.x + 205, rect.y + 10))
         cards.append((idx, rect))
         y += card_step
 
     # 右侧详情面板
     cfg = HERO_CONFIG[selected]
-    panel = pygame.Rect(380, 232, 530, 624)
+    panel = pygame.Rect(380, 214, 530, 636)
     pygame.draw.rect(screen, (34, 37, 45), panel, border_radius=12)
 
-    pygame.draw.circle(screen, cfg["color"], (panel.x + 62, panel.y + 62), 32)
+    gc = GRADE_COLOR.get(cfg.get("grade"), WHITE)
+    pygame.draw.circle(screen, gc, (panel.x + 62, panel.y + 62), 32)
 
     screen.blit(font_big.render(cfg["name"], True, WHITE), (panel.x + 120, panel.y + 34))
     screen.blit(font.render(KIND_LABEL.get(cfg["kind"], ""), True, cfg["color"]),
                 (panel.x + 120, panel.y + 86))
+    if not cfg.get("owned", False):
+        lock = font_small.render("未拥有 · 可在商城抽取", True, GRAY)
+        screen.blit(lock, (panel.x + 120, panel.y + 116))
 
     ry = panel.y + 150
     for lab, val in hero_detail_rows(cfg):
@@ -689,9 +816,11 @@ def main():
     font_small = load_font(16)
     font_big = load_font(44, bold=True)
 
-    mode = "menu"           # menu / select / heroes / battle
+    mode = "menu"           # menu / select / heroes / shop / battle
     current_level = 1
     selected_hero = 0       # 图鉴当前选中的英雄下标
+    gems = START_GEMS       # 抽卡钻石
+    last_draws = []         # 最近一次抽卡结果 [(英雄配置, 是否新获得), ...]
     state = reset_game(current_level)
     ui = {}                 # 当前界面的按钮矩形(供点击判定)
 
@@ -705,7 +834,7 @@ def main():
                 sys.exit()
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    if mode in ("select", "heroes"):
+                    if mode in ("select", "heroes", "shop"):
                         mode = "menu"
                     else:
                         pygame.quit()
@@ -726,6 +855,8 @@ def main():
                         mode = "select"
                     elif ui.get("heroes") and ui["heroes"].collidepoint(pos):
                         mode = "heroes"
+                    elif ui.get("shop") and ui["shop"].collidepoint(pos):
+                        mode = "shop"
                 elif mode == "select":
                     picked = False
                     for lv, rect in ui.get("levels", []):
@@ -738,13 +869,28 @@ def main():
                             break
                     if not picked and ui.get("back") and ui["back"].collidepoint(pos):
                         mode = "menu"
+                elif mode == "shop":
+                    if ui.get("single") and ui["single"].collidepoint(pos):
+                        if gems >= COST_SINGLE:
+                            gems -= COST_SINGLE
+                            last_draws = draw_gacha(1)
+                    elif ui.get("ten") and ui["ten"].collidepoint(pos):
+                        if gems >= COST_TEN:
+                            gems -= COST_TEN
+                            last_draws = draw_gacha(10)
+                    elif ui.get("back") and ui["back"].collidepoint(pos):
+                        mode = "menu"
                 elif mode == "heroes":
                     picked = False
                     for idx, rect in ui.get("cards", []):
                         if rect.collidepoint(pos):
                             selected_hero = idx
                             cfg = HERO_CONFIG[idx]
-                            cfg["on"] = not cfg.get("on", True)
+                            if cfg.get("owned", False):
+                                if cfg.get("on", True):
+                                    cfg["on"] = False
+                                elif party_count() < MAX_PARTY:
+                                    cfg["on"] = True
                             picked = True
                             break
                     if not picked and ui.get("back") and ui["back"].collidepoint(pos):
@@ -761,6 +907,8 @@ def main():
             ui = draw_select(screen, font, font_big, font_small, mouse)
         elif mode == "heroes":
             ui = draw_heroes(screen, font, font_big, font_small, mouse, selected_hero)
+        elif mode == "shop":
+            ui = draw_shop(screen, font, font_big, font_small, mouse, gems, last_draws)
         else:
             update(state, dt)
             ui = draw(screen, state, font, font_small)
