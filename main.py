@@ -57,7 +57,7 @@ RATE_A = 0.30            # A 级概率
 RATE_B = 0.65            # B 级概率
 COST_SINGLE = 100        # 单抽钻石
 COST_TEN = 900           # 十连抽钻石(九折)
-START_GEMS = 1000        # 初始钻石
+START_GEMS = 9999999     # 初始钻石(测试用,可在此调整)
 MAX_PARTY = 5            # 上阵人数上限
 
 # 英雄初始配置:heal 为每次治疗量;atk=0 表示不攻击
@@ -66,34 +66,34 @@ MAX_PARTY = 5            # 上阵人数上限
 # 每职业 3 名:现有 1 名 + 新增 2 名三国人物;同职业机制与基线数值一致,仅颜色/名字不同
 HERO_CONFIG = [
     # ---- 前排:肉盾(melee) 3 名 ----
-    {"name": "刘备", "x": 600, "y": 300, "hp": 600, "atk": 30, "on": True, "grade": "B", "owned": True,
+    {"name": "刘备", "x": 600, "y": 300, "hp": 600, "atk": 28, "on": True, "grade": "B", "owned": True,
      "range": 200, "interval": 1.2, "speed": 0, "color": (90, 140, 220), "heal": 0,
      "kind": "melee"},
-    {"name": "关羽", "x": 600, "y": 360, "hp": 640, "atk": 32, "on": False, "grade": "A", "owned": False,
+    {"name": "关羽", "x": 600, "y": 360, "hp": 1200, "atk": 56, "on": False, "grade": "A", "owned": False,
      "range": 200, "interval": 1.2, "speed": 0, "color": (70, 110, 200), "heal": 0,
      "kind": "melee"},
-    {"name": "张飞", "x": 600, "y": 420, "hp": 680, "atk": 28, "on": False, "grade": "S", "owned": False,
+    {"name": "张飞", "x": 600, "y": 420, "hp": 3000, "atk": 140, "on": False, "grade": "S", "owned": False,
      "range": 200, "interval": 1.3, "speed": 0, "color": (110, 160, 230), "heal": 0,
      "kind": "melee"},
     # ---- 前排:控制(control) 3 名 ----
-    {"name": "刘禅", "x": 600, "y": 480, "hp": 220, "atk": round(22 * 0.70, 1), "on": True, "grade": "B", "owned": True,
+    {"name": "刘禅", "x": 600, "y": 480, "hp": 200, "atk": 15.4, "on": True, "grade": "B", "owned": True,
      "range": 300, "interval": 1.4, "speed": 0, "color": (180, 120, 230), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
-    {"name": "司马懿", "x": 600, "y": 540, "hp": 210, "atk": round(22 * 0.70, 1), "on": False, "grade": "S", "owned": False,
+    {"name": "司马懿", "x": 600, "y": 540, "hp": 1000, "atk": 77, "on": False, "grade": "S", "owned": False,
      "range": 300, "interval": 1.4, "speed": 0, "color": (150, 90, 200), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
-    {"name": "郭嘉", "x": 600, "y": 600, "hp": 200, "atk": round(22 * 0.70, 1), "on": False, "grade": "A", "owned": False,
+    {"name": "郭嘉", "x": 600, "y": 600, "hp": 400, "atk": 30.8, "on": False, "grade": "A", "owned": False,
      "range": 300, "interval": 1.3, "speed": 0, "color": (200, 150, 240), "heal": 0,
      "kind": "control", "debuff_radius": 60, "debuff_slow": 0.5,
      "debuff_atk": 0.7, "debuff_duration": 3.0},
     # ---- 后排:射手(ranged) 3 名 ----
-    {"name": "孙尚香", "x": 760, "y": 280, "hp": 200, "atk": 22, "on": False, "grade": "A", "owned": False,
+    {"name": "孙尚香", "x": 760, "y": 280, "hp": 380, "atk": 42, "on": False, "grade": "A", "owned": False,
      "range": 350, "interval": 0.35, "speed": 0, "color": (230, 180, 70), "heal": 0,
      "kind": "ranged", "ranged": True,
      "skill": "寒冰箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
-    {"name": "黄忠", "x": 760, "y": 320, "hp": 190, "atk": 23, "on": False, "grade": "S", "owned": False,
+    {"name": "黄忠", "x": 760, "y": 320, "hp": 950, "atk": 105, "on": False, "grade": "S", "owned": False,
      "range": 360, "interval": 0.38, "speed": 0, "color": (210, 160, 50), "heal": 0,
      "kind": "ranged", "ranged": True,
      "skill": "烈弓", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
@@ -102,23 +102,23 @@ HERO_CONFIG = [
      "kind": "ranged", "ranged": True,
      "skill": "疾影箭", "skill_interval": 20.0, "skill_ratio": 0.8, "skill_shots": 3},
     # ---- 后排:辅助(support) 3 名 ----
-    {"name": "虞姬", "x": 760, "y": 400, "hp": 180, "atk": 0, "on": False, "grade": "A", "owned": False,
+    {"name": "虞姬", "x": 760, "y": 400, "hp": 340, "atk": 0, "on": False, "grade": "A", "owned": False,
      "range": 150, "interval": 1.0, "speed": 0, "color": (90, 210, 140), "heal": 22,
      "kind": "support"},
-    {"name": "华佗", "x": 760, "y": 440, "hp": 170, "atk": 0, "on": False, "grade": "S", "owned": False,
+    {"name": "华佗", "x": 760, "y": 440, "hp": 850, "atk": 0, "on": False, "grade": "S", "owned": False,
      "range": 150, "interval": 0.9, "speed": 0, "color": (70, 190, 120), "heal": 26,
      "kind": "support"},
-    {"name": "鲁肃", "x": 760, "y": 480, "hp": 190, "atk": 0, "on": True, "grade": "B", "owned": True,
+    {"name": "鲁肃", "x": 760, "y": 480, "hp": 170, "atk": 0, "on": True, "grade": "B", "owned": True,
      "range": 150, "interval": 1.1, "speed": 0, "color": (120, 220, 160), "heal": 20,
      "kind": "support"},
     # ---- 后排:法师(mage) 3 名 ----
-    {"name": "诸葛亮", "x": 760, "y": 520, "hp": 180, "atk": round(22 * 1.30, 1), "on": False, "grade": "S", "owned": False,
+    {"name": "诸葛亮", "x": 760, "y": 520, "hp": 850, "atk": 143, "on": False, "grade": "S", "owned": False,
      "range": 320, "interval": 1.6, "speed": 0, "color": (240, 110, 90), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
-    {"name": "周瑜", "x": 760, "y": 560, "hp": 170, "atk": round(22 * 1.30, 1), "on": False, "grade": "A", "owned": False,
+    {"name": "周瑜", "x": 760, "y": 560, "hp": 340, "atk": 57.2, "on": False, "grade": "A", "owned": False,
      "range": 320, "interval": 1.5, "speed": 0, "color": (220, 80, 70), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
-    {"name": "陆逊", "x": 760, "y": 600, "hp": 175, "atk": round(22 * 1.30, 1), "on": True, "grade": "B", "owned": True,
+    {"name": "陆逊", "x": 760, "y": 600, "hp": 170, "atk": 28.6, "on": True, "grade": "B", "owned": True,
      "range": 320, "interval": 1.7, "speed": 0, "color": (250, 140, 110), "heal": 0,
      "kind": "mage", "aoe_radius": 70, "aoe_ratio": 0.6},
 ]
