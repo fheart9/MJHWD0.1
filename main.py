@@ -3,11 +3,11 @@
 原型阶段:画面全部用色块,先跑通战斗逻辑,后期再换美术和特效。
 
 已实现:
-- 后排基地塔:1000 血,暂时不攻击;被敌人打到血量归零则失败。
 - 3 名英雄(固定站位):
   - 肉盾(前排):高血量,站在最前面承伤;
   - 射手:攻速高,自动攻击范围内最近的敌人;
   - 辅助:不攻击,持续给血量最低的队友回血。
+- 失败条件:三名英雄全部阵亡;没有基地塔。
 - 第一波开局直接出场;之后每 180 秒(3 分钟)出一波,共 5 波;第 5 波为 Boss:高攻击、高血量、移速慢。
 
 操作:ESC 退出;失败/胜利后按 R 重开。
@@ -33,11 +33,6 @@ WHITE = (235, 235, 235)
 GRAY = (120, 120, 120)
 GREEN = (80, 220, 120)
 RED = (230, 70, 70)
-TOWER_COLOR = (150, 110, 220)
-
-# 基地塔位置与血量(暂不攻击)
-TOWER_X, TOWER_Y = 860, 300
-TOWER_HP = 1000
 
 # 英雄初始配置:heal 为每次治疗量;atk=0 表示不攻击
 HERO_CONFIG = [
@@ -99,11 +94,8 @@ def reset_game():
             name=cfg["name"], x=cfg["x"], y=cfg["y"], hp=cfg["hp"],
             atk=cfg["atk"], rng=cfg["range"], interval=cfg["interval"],
             speed=cfg["speed"], color=cfg["color"], heal=cfg["heal"]))
-    tower = make_unit("基地塔", TOWER_X, TOWER_Y, TOWER_HP, atk=0,
-                      rng=0, interval=999, speed=0, color=TOWER_COLOR, radius=30)
     state = {
         "heroes": heroes,
-        "tower": tower,
         "enemies": [],          # 场上敌人
         "pending": [],          # 待出场敌人 (单位, 剩余延迟秒)
         "wave": 0,              # 已出场波数
@@ -140,7 +132,7 @@ def nearest_in_range(unit, targets, rng):
 
 
 def update(state, dt):
-    heroes, tower, enemies = state["heroes"], state["tower"], state["enemies"]
+    heroes, enemies = state["heroes"], state["enemies"]
 
     if state["state"] != "running":
         return
@@ -195,21 +187,14 @@ def update(state, dt):
                 if hero["hp"] <= 0:
                     hero["hp"] = 0
                     hero["alive"] = False
-        elif enemy["x"] >= TOWER_X - 50:  # 走到塔前,攻击基地塔
-            if enemy["cooldown"] <= 0:
-                tower["hp"] -= enemy["atk"]
-                enemy["cooldown"] = enemy["interval"]
-                if tower["hp"] <= 0:
-                    tower["hp"] = 0
-                    state["state"] = "defeat"
-        else:  # 向基地塔移动
+        else:  # 无近身目标则继续向右行进,走出屏幕后离场
             enemy["x"] += enemy["speed"] * dt
 
-    # 清理阵亡敌人
-    state["enemies"] = [e for e in enemies if e["alive"]]
+    # 清理阵亡或走出屏幕的敌人
+    state["enemies"] = [e for e in enemies if e["alive"] and e["x"] <= WIDTH + 40]
 
     # ---- 胜负判定 ----
-    if tower["hp"] <= 0:
+    if not any(h["alive"] for h in heroes):
         state["state"] = "defeat"
     elif state["wave"] == TOTAL_WAVES and not state["enemies"] and not state["pending"]:
         state["state"] = "victory"
@@ -234,17 +219,6 @@ def draw(screen, state, font, font_small):
     # 行进路线
     pygame.draw.rect(screen, PATH, (0, 180, WIDTH, 240))
 
-    tower = state["tower"]
-    # 基地塔(方块)
-    pygame.draw.rect(screen, tower["color"],
-                     (TOWER_X - 30, TOWER_Y - 40, 60, 80), border_radius=6)
-    ratio = tower["hp"] / tower["max_hp"]
-    pygame.draw.rect(screen, (60, 60, 60), (TOWER_X - 30, TOWER_Y - 56, 60, 8))
-    pygame.draw.rect(screen, GREEN if ratio > 0.4 else RED,
-                     (TOWER_X - 30, TOWER_Y - 56, 60 * ratio, 8))
-    screen.blit(font_small.render(f"基地 {int(tower['hp'])}/{tower['max_hp']}",
-                                  True, WHITE), (TOWER_X - 40, TOWER_Y + 48))
-
     for hero in state["heroes"]:
         draw_unit(screen, hero, font_small)
     for enemy in state["enemies"]:
@@ -264,7 +238,7 @@ def draw(screen, state, font, font_small):
         if state["state"] == "victory":
             title, tip = "VICTORY 通关!", "Press R to restart, ESC to quit"
         else:
-            title, tip = "DEFEAT 基地被摧毁", "Press R to restart, ESC to quit"
+            title, tip = "DEFEAT 队伍全灭", "Press R to restart, ESC to quit"
         t = big.render(title, True, GREEN if state["state"] == "victory" else RED)
         s = small.render(tip, True, GRAY)
         screen.blit(t, t.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 20)))
